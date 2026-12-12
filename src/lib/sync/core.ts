@@ -27,7 +27,7 @@ export interface Entry {
 }
 
 export interface DeviceDoc {
-  app: "typecase-sync";
+  app: "typical-sync";
   version: 1;
   device: string;
   name: string;
@@ -177,9 +177,9 @@ function parseStamp(stamp: string): [number, number] {
 export function parseDoc(text: string): DeviceDoc | null {
   try {
     const d = JSON.parse(text) as Partial<DeviceDoc>;
-    if (d?.app !== "typecase-sync" || typeof d.device !== "string" || !d.entries) return null;
+    if (d?.app !== "typical-sync" || typeof d.device !== "string" || !d.entries) return null;
     return {
-      app: "typecase-sync",
+      app: "typical-sync",
       version: 1,
       device: d.device,
       name: typeof d.name === "string" ? d.name : d.device,
@@ -272,7 +272,7 @@ export function syncStep(input: SyncInput): SyncOutput {
     curation: inflate(merged),
     base,
     doc: {
-      app: "typecase-sync",
+      app: "typical-sync",
       version: 1,
       device: input.device,
       name: input.name,

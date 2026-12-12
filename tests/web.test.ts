@@ -96,7 +96,7 @@ test("the library uses a desktop catalog and only parses files nobody has descri
     "catalog/desk01.json",
     bytesOf(
       JSON.stringify({
-        app: "typecase-catalog",
+        app: "typical-catalog",
         version: 1,
         device: "desk01",
         files: [
@@ -188,7 +188,7 @@ test("the card shows the upright regular, and file names are made safe", () => {
 
 test("Dropbox paths: header JSON stays ASCII and the root is normalised", () => {
   assert.equal(headerJson({ path: "/fonts/Récursive.ttf" }), '{"path":"/fonts/R\\u00e9cursive.ttf"}');
-  assert.equal(normalizeRoot("Typecase/"), "/Typecase");
+  assert.equal(normalizeRoot("Typical/"), "/Typical");
   assert.equal(normalizeRoot(" / "), "");
-  assert.equal(normalizeRoot("/Apps//Typecase"), "/Apps/Typecase");
+  assert.equal(normalizeRoot("/Apps//Typical"), "/Apps/Typical");
 });

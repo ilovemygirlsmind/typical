@@ -50,7 +50,7 @@ interface CatalogFile {
 }
 
 interface Catalog {
-  app: "typecase-catalog";
+  app: "typical-catalog";
   version: 1;
   device: string;
   files: CatalogFile[];
@@ -59,7 +59,7 @@ interface Catalog {
 function parseCatalog(raw: string): Catalog | null {
   try {
     const c = JSON.parse(raw) as Partial<Catalog>;
-    return c?.app === "typecase-catalog" && Array.isArray(c.files) ? (c as Catalog) : null;
+    return c?.app === "typical-catalog" && Array.isArray(c.files) ? (c as Catalog) : null;
   } catch {
     return null;
   }
@@ -141,7 +141,7 @@ export class Library {
 
   private base(): Flat | null {
     try {
-      const raw = this.kv.get("typecase.base");
+      const raw = this.kv.get("typical.base");
       return raw ? (JSON.parse(raw) as Flat) : null;
     } catch {
       return null;
@@ -194,7 +194,7 @@ export class Library {
     const mine = this.files
       .filter((f) => !this.otherCatalogs.has(`${f.path}\n${f.size}`))
       .map((f) => ({ path: f.path, size: f.size, faces: f.faces }));
-    const json = JSON.stringify({ app: "typecase-catalog", version: 1, device: this.device.id, files: mine });
+    const json = JSON.stringify({ app: "typical-catalog", version: 1, device: this.device.id, files: mine });
     if (json === this.ownCatalogJson) return;
     const path = `catalog/${this.device.id}.json`;
     if (mine.length === 0 && this.ownCatalogJson === "") {
@@ -259,7 +259,7 @@ export class Library {
       const written = await this.fs.write(path, bytesOf(JSON.stringify(out.doc)));
       this.docCache.set(`${path}\n${written.rev}`, out.doc);
     }
-    this.kv.set("typecase.base", JSON.stringify(out.base));
+    this.kv.set("typical.base", JSON.stringify(out.base));
     // Edits made while this ran are kept: they differ from the new base and go out next time.
     if (this.curation === local) this.curation = out.curation;
     else this.queued = true;

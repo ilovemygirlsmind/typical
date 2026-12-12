@@ -75,7 +75,7 @@ impl AppState {
 
 /// Folder name for settings and data. Its own name, so the fork never touches
 /// an installed ZFontManager's files.
-pub const APP_DIR: &str = "Typecase";
+pub const APP_DIR: &str = "Typical";
 
 pub const PORTABLE_MARKER: &str = "portable.txt";
 

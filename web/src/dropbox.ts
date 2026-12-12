@@ -7,8 +7,8 @@ const AUTH_URL = "https://www.dropbox.com/oauth2/authorize";
 const TOKEN_URL = "https://api.dropboxapi.com/oauth2/token";
 const API = "https://api.dropboxapi.com/2";
 const CONTENT = "https://content.dropboxapi.com/2";
-const STORE = "typecase.dropbox";
-const PENDING = "typecase.dropbox.pending";
+const STORE = "typical.dropbox";
+const PENDING = "typical.dropbox.pending";
 
 export interface Session {
   appKey: string;

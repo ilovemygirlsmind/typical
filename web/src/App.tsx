@@ -50,10 +50,10 @@ const store: KV = {
 };
 
 function thisDevice() {
-  let id = store.get("typecase.device");
+  let id = store.get("typical.device");
   if (!id || !/^[a-z0-9]{12}$/.test(id)) {
     id = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("");
-    store.set("typecase.device", id);
+    store.set("typical.device", id);
   }
   const ua = navigator.userAgent;
   const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
@@ -85,7 +85,7 @@ export function App() {
         setBoot({ phase: "signedOut", failed });
         return;
       }
-      const fs = new DropboxFS(session, store.get("typecase.root") ?? "");
+      const fs = new DropboxFS(session, store.get("typical.root") ?? "");
       setBoot({ phase: "ready", library: new Library(fs, thisDevice(), store) });
     })();
   }, []);
@@ -110,15 +110,15 @@ export function App() {
 }
 
 function Connect({ failed }: { failed?: boolean }) {
-  const [appKey, setAppKey] = useState(store.get("typecase.appKey") ?? "");
-  const [root, setRoot] = useState(store.get("typecase.root") ?? "");
+  const [appKey, setAppKey] = useState(store.get("typical.appKey") ?? "");
+  const [root, setRoot] = useState(store.get("typical.root") ?? "");
   const [busy, setBusy] = useState(false);
   const go = async () => {
     const key = appKey.trim();
     if (!key) return;
     setBusy(true);
-    store.set("typecase.appKey", key);
-    store.set("typecase.root", normalizeRoot(root));
+    store.set("typical.appKey", key);
+    store.set("typical.root", normalizeRoot(root));
     await beginSignIn(key);
   };
   return (
@@ -130,7 +130,7 @@ function Connect({ failed }: { failed?: boolean }) {
           void go();
         }}
       >
-        <h1>Typecase</h1>
+        <h1>Typical</h1>
         <p className="lead">Your font library, from any browser. It reads the same Dropbox folder the desktop app syncs through.</p>
         {failed && <p className="error">Dropbox sign-in didn't complete. Try again.</p>}
         <ol className="steps">
@@ -180,8 +180,8 @@ function Main({ library, onSignedOut }: { library: Library; onSignedOut: () => v
   const [message, setMessage] = useState<string | null>(null);
   const [nav, setNav] = useState<Nav>({ kind: "all" });
   const [query, setQuery] = useState("");
-  const [sample, setSample] = useState(store.get("typecase.sample") ?? "");
-  const [size, setSize] = useState(Number(store.get("typecase.size")) || 34);
+  const [sample, setSample] = useState(store.get("typical.sample") ?? "");
+  const [size, setSize] = useState(Number(store.get("typical.size")) || 34);
   const [selected, setSelected] = useState<string | null>(null);
   const [uploading, setUploading] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -327,7 +327,7 @@ function Main({ library, onSignedOut }: { library: Library; onSignedOut: () => v
       }}
     >
       <aside className="side">
-        <div className="brand">Typecase</div>
+        <div className="brand">Typical</div>
         <nav className="side-scroll">
           <SideRow icon={<LibraryIcon size={15} />} label="All fonts" count={families.length} on={nav.kind === "all"} onClick={() => setNav({ kind: "all" })} />
           <SideRow icon={<Star size={15} />} label="Favorites" count={c.favorites.length} on={nav.kind === "favorites"} onClick={() => setNav({ kind: "favorites" })} />
@@ -390,7 +390,7 @@ function Main({ library, onSignedOut }: { library: Library; onSignedOut: () => v
               value={sample}
               onChange={(e) => {
                 setSample(e.target.value);
-                store.set("typecase.sample", e.target.value);
+                store.set("typical.sample", e.target.value);
               }}
               placeholder="Type your own preview text"
               aria-label="Preview text"
@@ -404,7 +404,7 @@ function Main({ library, onSignedOut }: { library: Library; onSignedOut: () => v
               value={size}
               onChange={(e) => {
                 setSize(Number(e.target.value));
-                store.set("typecase.size", e.target.value);
+                store.set("typical.size", e.target.value);
               }}
               aria-label="Preview size"
             />

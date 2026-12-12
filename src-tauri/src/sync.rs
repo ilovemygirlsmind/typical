@@ -29,7 +29,7 @@ pub struct SyncInfo {
     pub suggested_dir: Option<String>,
 }
 
-pub const FOLDER_NAME: &str = "Typecase";
+pub const FOLDER_NAME: &str = "Typical";
 
 pub fn device_id(state: &mut AppState) -> String {
     if let Some(id) = state.device_id.as_ref().filter(|s| !s.is_empty()) {
@@ -262,7 +262,7 @@ pub fn write_catalog(dir: &Path, device: &str) -> Result<usize, String> {
         .collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));
     let count = files.len();
-    let json = serde_json::to_vec(&Catalog { app: "typecase-catalog", version: 1, device, files })
+    let json = serde_json::to_vec(&Catalog { app: "typical-catalog", version: 1, device, files })
         .map_err(|e| e.to_string())?;
     let path = dir.join("catalog").join(format!("{device}.json"));
     if fs::read(&path).is_ok_and(|old| old == json) {
@@ -277,7 +277,7 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("typecase-sync-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("typical-sync-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

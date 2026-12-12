@@ -1108,7 +1108,7 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/dev\n\
             zip.write_all(b"bad").unwrap();
             zip.finish().unwrap();
         }
-        let dest = std::env::temp_dir().join(format!("typecase-zip-{}", std::process::id()));
+        let dest = std::env::temp_dir().join(format!("typical-zip-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dest);
         let n = unzip_fonts(buf.get_ref(), &dest).unwrap();
         assert_eq!(n, 1);
@@ -1120,7 +1120,7 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/dev\n\
 
     #[test]
     fn materialize_mirrors_the_picked_files() {
-        let base = std::env::temp_dir().join(format!("typecase-mat-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("typical-mat-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let (src, dest) = (base.join("src"), base.join("dest"));
         fs::create_dir_all(src.join("a")).unwrap();

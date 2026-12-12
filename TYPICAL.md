@@ -1,13 +1,13 @@
-# Typecase
+# Typical
 
-Typecase is a fork of [ZFontManager](https://github.com/TheHolyOneZ/ZFontManager) by TheHolyOneZ,
+Typical is a fork of [ZFontManager](https://github.com/TheHolyOneZ/ZFontManager) by TheHolyOneZ,
 under the same GPL-3.0 licence. Everything ZFontManager does, it still does. The fork adds:
 
 - **Cloud sync** through a folder in your Dropbox (or any folder a sync service keeps up to date).
 - **A web app** that opens the same library from a browser.
 - **Fonts from git**: follow a repository, pin a version, build from source, or link a project of your own.
 
-It keeps its own settings and data folders ("Typecase"), so it can sit beside an installed ZFontManager.
+It keeps its own settings and data folders ("Typical"), so it can sit beside an installed ZFontManager.
 
 ## How sync works
 
