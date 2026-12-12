@@ -73,6 +73,10 @@ impl AppState {
     }
 }
 
+/// Folder name for settings and data. Its own name, so the fork never touches
+/// an installed ZFontManager's files.
+pub const APP_DIR: &str = "Typecase";
+
 pub const PORTABLE_MARKER: &str = "portable.txt";
 
 pub fn portable_data_for(exe_dir: &std::path::Path) -> Option<PathBuf> {
@@ -102,7 +106,7 @@ fn state_path() -> PathBuf {
     }
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("ZFontManager")
+        .join(APP_DIR)
         .join("state.json")
 }
 
@@ -112,7 +116,7 @@ pub fn app_data_dir() -> PathBuf {
     }
     dirs::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("ZFontManager")
+        .join(APP_DIR)
 }
 
 pub fn trash_dir() -> PathBuf {

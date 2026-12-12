@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use tauri::Emitter;
 use walkdir::WalkDir;
+use crate::store::APP_DIR;
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -19,7 +20,7 @@ pub fn managed_font_dir() -> PathBuf {
         dirs::data_dir()
             .unwrap_or_else(|| PathBuf::from("."))
             .join("fonts")
-            .join("ZFontManager")
+            .join(APP_DIR)
     }
     #[cfg(target_os = "macos")]
     {
