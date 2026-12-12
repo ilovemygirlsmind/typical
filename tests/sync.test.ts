@@ -227,3 +227,38 @@ test("three devices converge whatever order they sync in", () => {
   assert.equal(norm(devs[0].local), norm(devs[1].local));
   assert.equal(norm(devs[1].local), norm(devs[2].local));
 });
+
+import { planChanges, planIsEmpty } from "../src/lib/sync/plan.ts";
+
+test("the change plan lists only what differs", () => {
+  const from: Curation = {
+    tags: { Lato: ["a", "b"], Inter: ["x"] },
+    collections: { Keep: ["Lato"], Gone: ["Inter"], Grow: ["Lato"] },
+    favorites: ["Lato", "Inter"],
+    notes: { Lato: "old", Inter: "same" },
+    repos: {
+      one: { url: "one", pin: null, track: "releases", build: false },
+      two: { url: "two", pin: null, track: "releases", build: false },
+    },
+  };
+  const to: Curation = {
+    tags: { Lato: ["b", "a"], Bodoni: ["new"] },
+    collections: { Keep: ["Lato"], Grow: ["Lato", "Inter"], Fresh: [] },
+    favorites: ["Inter", "Bodoni"],
+    notes: { Lato: "new", Inter: "same" },
+    repos: {
+      one: { url: "one", pin: "v2", track: "releases", build: false },
+      three: { url: "three", pin: null, track: "branch", build: false },
+    },
+  };
+  const plan = planChanges(from, to);
+  assert.deepEqual(plan.tags.sort(), [["Bodoni", ["new"]], ["Inter", []]]);
+  assert.deepEqual(plan.deletedCollections, ["Gone"]);
+  assert.deepEqual(plan.collections, [["Grow", ["Lato", "Inter"]], ["Fresh", []]]);
+  assert.deepEqual(plan.favorites.sort(), [["Bodoni", true], ["Lato", false]]);
+  assert.deepEqual(plan.notes, [["Lato", "new"]]);
+  assert.deepEqual(plan.addRepos.map((r) => r.url), ["three"]);
+  assert.deepEqual(plan.changeRepos.map((r) => [r.url, r.pin]), [["one", "v2"]]);
+  assert.deepEqual(plan.removeRepos, ["two"]);
+  assert.ok(planIsEmpty(planChanges(to, to)));
+});

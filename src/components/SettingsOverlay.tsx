@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Cable,
+  Cloud,
   Database,
   FolderDown,
   FolderOpen,
@@ -33,6 +34,7 @@ import { APP_LICENSE, APP_VERSION } from "../lib/version";
 import { Group, Row, Segmented, SettingsQuery } from "./settings/kit";
 import { AppearancePage } from "./settings/AppearancePage";
 import { SidebarPage } from "./settings/SidebarPage";
+import { SyncPage } from "./settings/SyncPage";
 import { EditorsGroup } from "./settings/EditorsGroup";
 
 const IS_LINUX = navigator.platform.toUpperCase().includes("LINUX");
@@ -49,6 +51,7 @@ const PAGES: { id: SettingsPage; icon: ReactNode; label: TKey }[] = [
   { id: "appearance", icon: <Palette size={15} strokeWidth={1.5} />, label: "settingsNav.appearance" },
   { id: "sidebar", icon: <PanelLeft size={15} strokeWidth={1.5} />, label: "settingsNav.sidebar" },
   { id: "connections", icon: <Cable size={15} strokeWidth={1.5} />, label: "settingsNav.connections" },
+  { id: "sync", icon: <Cloud size={15} strokeWidth={1.5} />, label: "settingsNav.sync" },
   { id: "data", icon: <Database size={15} strokeWidth={1.5} />, label: "settingsNav.data" },
   { id: "about", icon: <Info size={15} strokeWidth={1.5} />, label: "settingsNav.about" },
 ];
@@ -435,6 +438,7 @@ const RENDER: Record<SettingsPage, () => ReactNode> = {
   appearance: () => <AppearancePage />,
   sidebar: () => <SidebarPage />,
   connections: () => <ConnectionsPage />,
+  sync: () => <SyncPage />,
   data: () => <DataPage />,
   about: () => <AboutPage />,
 };

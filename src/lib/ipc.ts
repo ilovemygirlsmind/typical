@@ -200,6 +200,52 @@ export interface AffinityConnection {
 
 export type InstallMode = "link" | "move";
 
+export interface SyncInfo {
+  deviceId: string;
+  deviceName: string;
+  dir: string | null;
+  enabled: boolean;
+  dropboxDir: string | null;
+  suggestedDir: string | null;
+}
+
+export interface SyncRead {
+  docs: string[];
+  base: string | null;
+  stamp: string;
+}
+
+export type RepoTrack = "releases" | "branch";
+
+export interface Repo {
+  id: string;
+  url: string;
+  local: string | null;
+  pin: string | null;
+  track: RepoTrack;
+  build: boolean;
+  refName: string | null;
+  rev: string | null;
+  latest: string | null;
+  latestRev: string | null;
+  updateAvailable: boolean;
+  checkedAt: number;
+  fonts: number;
+  families: string[];
+  fontsDir: string;
+  hasSources: boolean;
+  fromReleaseAssets: boolean;
+  branch: string | null;
+  dirty: number;
+  error: string | null;
+}
+
+export interface RefList {
+  tags: string[];
+  branches: string[];
+  commits: [string, string][];
+}
+
 export const ipc = {
   getSettings: () => invoke<AppSettings>("get_settings"),
   setSettings: (settings: AppSettings) => invoke<void>("set_settings", { settings }),
@@ -287,4 +333,24 @@ export const ipc = {
   fontsWithChar: (paths: string[], codepoint: number) =>
     invoke<string[]>("fonts_with_char", { paths, codepoint }),
   setUiScale: (scale: number | null) => invoke<number>("set_ui_scale", { scale }),
+  syncInfo: () => invoke<SyncInfo>("sync_info"),
+  syncConfigure: (dir: string | null, enabled: boolean) =>
+    invoke<SyncInfo>("sync_configure", { dir, enabled }),
+  syncRead: () => invoke<SyncRead>("sync_read"),
+  syncStamp: () => invoke<string>("sync_stamp"),
+  syncCommit: (doc: string | null, base: string) => invoke<string>("sync_commit", { doc, base }),
+  syncCatalog: () => invoke<number>("sync_catalog"),
+  repoList: () => invoke<Repo[]>("repo_list"),
+  repoAdd: (url: string, pin: string | null, track: RepoTrack, build: boolean) =>
+    invoke<Repo>("repo_add", { url, pin, track, build }),
+  repoUpdate: (id: string) => invoke<Repo>("repo_update", { id }),
+  repoSet: (id: string, pin: string | null, track: RepoTrack, build: boolean) =>
+    invoke<Repo>("repo_set", { id, pin, track, build }),
+  repoCheckAll: () => invoke<Repo[]>("repo_check_all"),
+  repoRefs: (id: string) => invoke<RefList>("repo_refs", { id }),
+  repoRemove: (id: string) => invoke<void>("repo_remove", { id }),
+  repoLinkLocal: (path: string) => invoke<Repo>("repo_link_local", { path }),
+  repoBuild: (id: string) => invoke<{ repo: Repo; log: string }>("repo_build", { id }),
+  buildToolsReady: () => invoke<boolean>("build_tools_ready"),
+  buildToolsSetup: () => invoke<void>("build_tools_setup"),
 };

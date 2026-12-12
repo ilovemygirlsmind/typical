@@ -14,6 +14,8 @@ import { Sidebar } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { TrashView } from "./components/TrashView";
 import { OnlineView } from "./components/OnlineView";
+import { ReposView } from "./components/ReposView";
+import { useCloudStore } from "./state/cloudStore";
 import { AboutView } from "./components/AboutView";
 import { WaterfallView } from "./components/WaterfallView";
 import { CompareOverlay } from "./components/CompareOverlay";
@@ -150,6 +152,7 @@ function MainContent() {
   if (nav.kind === "trash") return <TrashView />;
   if (nav.kind === "about") return <AboutView />;
   if (nav.kind === "online") return <OnlineView />;
+  if (nav.kind === "repos") return <ReposView />;
   if (phase === "scanning") return <ScanSkeleton />;
   if (families.length === 0)
     return (
@@ -195,6 +198,7 @@ export default function App() {
   useEffect(() => {
     void init().then(() => {
       if (!useFontStore.getState().startMinimized) void getCurrentWindow().show();
+      void useCloudStore.getState().init();
     });
   }, [init]);
 

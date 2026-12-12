@@ -1,0 +1,468 @@
+import { listen } from "@tauri-apps/api/event";
+import { create } from "zustand";
+import { ipc, type RefList, type Repo, type RepoTrack, type SyncInfo } from "../lib/ipc";
+import {
+  parseDoc,
+  sameCuration,
+  syncStep,
+  type Curation,
+  type Flat,
+  type RepoSpec,
+} from "../lib/sync/core";
+import { planChanges } from "../lib/sync/plan";
+import { toast } from "../design/primitives/Toast";
+import { t } from "../lib/i18n";
+import { useFontStore } from "./fontStore";
+
+export type SyncStatus = "off" | "idle" | "syncing" | "error";
+
+export interface SyncDevice {
+  id: string;
+  name: string;
+  updatedAt: string;
+}
+
+interface CloudStore {
+  info: SyncInfo | null;
+  status: SyncStatus;
+  error: string | null;
+  lastSyncedAt: number | null;
+  devices: SyncDevice[];
+  repos: Repo[];
+  /** ids of repos with work in flight */
+  busy: string[];
+  adding: boolean;
+  checking: boolean;
+  toolsReady: boolean;
+  toolsSettingUp: boolean;
+
+  init: () => Promise<void>;
+  configureSync: (dir: string | null, enabled: boolean) => Promise<void>;
+  syncNow: () => Promise<void>;
+  addRepo: (url: string, track: RepoTrack) => Promise<boolean>;
+  linkLocal: (path: string) => Promise<void>;
+  updateRepo: (id: string) => Promise<void>;
+  setRepo: (id: string, patch: { pin?: string | null; track?: RepoTrack }) => Promise<void>;
+  removeRepo: (id: string) => Promise<void>;
+  buildRepo: (id: string) => Promise<void>;
+  setupTools: () => Promise<boolean>;
+  checkAll: (quiet?: boolean) => Promise<void>;
+  loadRefs: (id: string) => Promise<RefList | null>;
+}
+
+// Repos the user removed here, so sync passes the removal on instead of
+// treating the repo as "not cloned yet".
+const removedUrls = new Set<string>();
+let started = false;
+let running = false;
+let again = false;
+let lastStamp = "";
+let debounce: ReturnType<typeof setTimeout> | undefined;
+let catalogTimer: ReturnType<typeof setTimeout> | undefined;
+
+const specOf = (r: Repo): RepoSpec => ({ url: r.url, pin: r.pin, track: r.track, build: r.build });
+
+function localCuration(base: Flat | null): Curation {
+  const s = useFontStore.getState();
+  const repos: Record<string, RepoSpec> = {};
+  for (const r of useCloudStore.getState().repos) {
+    if (!r.local && r.url) repos[r.url] = specOf(r);
+  }
+  // A repo the shared library lists but this computer hasn't cloned yet is
+  // still wanted, unless it was removed here on purpose.
+  if (base) {
+    for (const [key, value] of Object.entries(base)) {
+      if (!key.startsWith("r\u001f")) continue;
+      const url = key.slice(2);
+      if (repos[url] || removedUrls.has(url)) continue;
+      try {
+        const spec = JSON.parse(value) as Partial<RepoSpec>;
+        repos[url] = {
+          url,
+          pin: spec.pin ?? null,
+          track: spec.track === "branch" ? "branch" : "releases",
+          build: Boolean(spec.build),
+        };
+      } catch {
+        // unreadable entry: leave it out
+      }
+    }
+  }
+  return {
+    tags: s.tags,
+    collections: s.collections,
+    favorites: s.favorites,
+    notes: s.notes,
+    repos,
+  };
+}
+
+async function refreshLibrary() {
+  const fonts = useFontStore.getState();
+  try {
+    useFontStore.setState({ settings: await ipc.getSettings() });
+  } catch {
+    return;
+  }
+  if (fonts.phase !== "scanning") await fonts.rescan();
+}
+
+async function applyMerged(local: Curation, merged: Curation) {
+  const plan = planChanges(local, merged);
+  for (const [family, tags] of plan.tags) await ipc.setTags(family, tags);
+  for (const name of plan.deletedCollections) await ipc.deleteCollection(name);
+  for (const [name, members] of plan.collections) await ipc.setCollection(name, members);
+  for (const [family, on] of plan.favorites) await ipc.setFavorite(family, on);
+  for (const [family, note] of plan.notes) await ipc.setNote(family, note);
+  useFontStore.setState({
+    tags: merged.tags,
+    collections: merged.collections,
+    favorites: merged.favorites,
+    notes: merged.notes,
+  });
+
+  const repos = useCloudStore.getState().repos;
+  const byUrl = new Map(repos.filter((r) => !r.local).map((r) => [r.url, r]));
+  let touched = false;
+  for (const url of plan.removeRepos) {
+    const repo = byUrl.get(url);
+    if (!repo) continue;
+    await ipc.repoRemove(repo.id).catch(() => {});
+    touched = true;
+  }
+  for (const spec of plan.changeRepos) {
+    const repo = byUrl.get(spec.url);
+    if (!repo) continue;
+    await ipc.repoSet(repo.id, spec.pin, spec.track, spec.build).catch(() => {});
+    touched = true;
+  }
+  for (const spec of plan.addRepos) {
+    if (byUrl.has(spec.url)) continue;
+    // Cloning can take a while and can fail offline; either way the repo stays
+    // wanted and is tried again on the next start.
+    try {
+      await ipc.repoAdd(spec.url, spec.pin, spec.track, spec.build);
+      touched = true;
+    } catch {
+      // stays listed in the shared library
+    }
+  }
+  if (touched) {
+    useCloudStore.setState({ repos: await ipc.repoList() });
+    await refreshLibrary();
+  }
+}
+
+async function runSync(): Promise<void> {
+  const cloud = useCloudStore.getState();
+  if (!cloud.info?.enabled) return;
+  if (running) {
+    again = true;
+    return;
+  }
+  running = true;
+  useCloudStore.setState({ status: "syncing" });
+  try {
+    const read = await ipc.syncRead();
+    const docs = read.docs.map(parseDoc).filter((d) => d !== null);
+    let base: Flat | null = null;
+    try {
+      base = read.base ? (JSON.parse(read.base) as Flat) : null;
+    } catch {
+      base = null;
+    }
+    const local = localCuration(base);
+    const out = syncStep({
+      device: cloud.info.deviceId,
+      name: cloud.info.deviceName,
+      local,
+      base,
+      docs,
+      now: Date.now(),
+    });
+    if (!sameCuration(out.curation, local)) await applyMerged(local, out.curation);
+    lastStamp = await ipc.syncCommit(out.write ? JSON.stringify(out.doc) : null, JSON.stringify(out.base));
+    for (const url of [...removedUrls]) if (!(url in out.curation.repos)) removedUrls.delete(url);
+    const devices = docs
+      .filter((d) => d.device !== cloud.info!.deviceId)
+      .map((d) => ({ id: d.device, name: d.name, updatedAt: d.updatedAt }));
+    useCloudStore.setState({ status: "idle", error: null, lastSyncedAt: Date.now(), devices });
+  } catch (e) {
+    useCloudStore.setState({ status: "error", error: String(e) });
+  } finally {
+    running = false;
+    if (again) {
+      again = false;
+      void runSync();
+    }
+  }
+}
+
+function scheduleSync(delay = 1200) {
+  if (!useCloudStore.getState().info?.enabled) return;
+  clearTimeout(debounce);
+  debounce = setTimeout(() => void runSync(), delay);
+}
+
+function scheduleCatalog() {
+  if (!useCloudStore.getState().info?.enabled) return;
+  clearTimeout(catalogTimer);
+  catalogTimer = setTimeout(() => void ipc.syncCatalog().catch(() => {}), 4000);
+}
+
+const withBusy = async <T,>(id: string, work: () => Promise<T>): Promise<T | undefined> => {
+  useCloudStore.setState((s) => ({ busy: [...s.busy, id] }));
+  try {
+    return await work();
+  } finally {
+    useCloudStore.setState((s) => ({ busy: s.busy.filter((b) => b !== id) }));
+  }
+};
+
+const putRepo = (repo: Repo) =>
+  useCloudStore.setState((s) => ({
+    repos: s.repos.some((r) => r.id === repo.id)
+      ? s.repos.map((r) => (r.id === repo.id ? repo : r))
+      : [...s.repos, repo],
+  }));
+
+export const useCloudStore = create<CloudStore>((set, get) => ({
+  info: null,
+  status: "off",
+  error: null,
+  lastSyncedAt: null,
+  devices: [],
+  repos: [],
+  busy: [],
+  adding: false,
+  checking: false,
+  toolsReady: false,
+  toolsSettingUp: false,
+
+  init: async () => {
+    if (started) return;
+    started = true;
+    try {
+      const [info, repos, toolsReady] = await Promise.all([
+        ipc.syncInfo(),
+        ipc.repoList(),
+        ipc.buildToolsReady(),
+      ]);
+      set({ info, repos, toolsReady, status: info.enabled ? "idle" : "off" });
+    } catch {
+      return;
+    }
+    await listen("repos:changed", () => {
+      void ipc.repoList().then((repos) => set({ repos }));
+    });
+
+    // Any change to the things that sync starts a sync shortly after.
+    useFontStore.subscribe((s, prev) => {
+      if (
+        s.tags !== prev.tags ||
+        s.collections !== prev.collections ||
+        s.favorites !== prev.favorites ||
+        s.notes !== prev.notes
+      ) {
+        scheduleSync();
+      }
+      if (s.fonts !== prev.fonts) scheduleCatalog();
+    });
+
+    // Other devices' changes arrive as files; poll for them cheaply.
+    setInterval(() => {
+      if (!get().info?.enabled || running) return;
+      void ipc
+        .syncStamp()
+        .then((stamp) => {
+          if (stamp !== lastStamp) void runSync();
+        })
+        .catch(() => {});
+    }, 8000);
+    window.addEventListener("focus", () => scheduleSync(200));
+
+    if (get().info?.enabled) {
+      void runSync();
+      scheduleCatalog();
+    }
+    // Look for new releases once a session, quietly, a little after launch.
+    if (get().repos.some((r) => !r.local)) setTimeout(() => void get().checkAll(true), 15000);
+  },
+
+  configureSync: async (dir, enabled) => {
+    try {
+      const info = await ipc.syncConfigure(dir, enabled);
+      set({ info, status: info.enabled ? "idle" : "off", error: null, devices: [] });
+      lastStamp = "";
+      await refreshLibrary();
+      if (info.enabled) {
+        await runSync();
+        scheduleCatalog();
+      }
+    } catch (e) {
+      toast.error(t("sync.couldntSetUp"), String(e));
+    }
+  },
+
+  syncNow: async () => {
+    await runSync();
+    void ipc.syncCatalog().catch(() => {});
+  },
+
+  addRepo: async (url, track) => {
+    set({ adding: true });
+    try {
+      const repo = await ipc.repoAdd(url.trim(), null, track, false);
+      removedUrls.delete(repo.url);
+      putRepo(repo);
+      await refreshLibrary();
+      scheduleSync(0);
+      if (repo.fonts > 0) {
+        toast.success(t("repos.added"), t("repos.addedSub", { count: repo.fonts, name: repoName(repo) }));
+      } else {
+        toast.success(t("repos.added"), t(repo.hasSources ? "repos.addedSourcesOnly" : "repos.addedNoFonts"));
+      }
+      return true;
+    } catch (e) {
+      toast.error(t("repos.couldntAdd"), String(e));
+      return false;
+    } finally {
+      set({ adding: false });
+    }
+  },
+
+  linkLocal: async (path) => {
+    set({ adding: true });
+    try {
+      const repo = await ipc.repoLinkLocal(path);
+      putRepo(repo);
+      await refreshLibrary();
+      toast.success(t("repos.linked"), t("repos.addedSub", { count: repo.fonts, name: repoName(repo) }));
+    } catch (e) {
+      toast.error(t("repos.couldntAdd"), String(e));
+    } finally {
+      set({ adding: false });
+    }
+  },
+
+  updateRepo: async (id) => {
+    await withBusy(id, async () => {
+      try {
+        const repo = await ipc.repoUpdate(id);
+        putRepo(repo);
+        await refreshLibrary();
+        if (repo.error) toast.error(t("repos.couldntUpdate"), repo.error);
+        else toast.success(t("repos.updated"), `${repoName(repo)} · ${repo.refName ?? ""}`);
+      } catch (e) {
+        toast.error(t("repos.couldntUpdate"), String(e));
+      }
+    });
+  },
+
+  setRepo: async (id, patch) => {
+    const cur = get().repos.find((r) => r.id === id);
+    if (!cur) return;
+    const pin = patch.pin !== undefined ? patch.pin : cur.pin;
+    const track = patch.track ?? cur.track;
+    await withBusy(id, async () => {
+      try {
+        const repo = await ipc.repoSet(id, pin, track, cur.build);
+        putRepo(repo);
+        await refreshLibrary();
+        if (repo.error) toast.error(t("repos.couldntUpdate"), repo.error);
+        scheduleSync(0);
+      } catch (e) {
+        toast.error(t("repos.couldntUpdate"), String(e));
+      }
+    });
+  },
+
+  removeRepo: async (id) => {
+    const repo = get().repos.find((r) => r.id === id);
+    if (!repo) return;
+    await withBusy(id, async () => {
+      try {
+        await ipc.repoRemove(id);
+        if (!repo.local && repo.url) removedUrls.add(repo.url);
+        set((s) => ({ repos: s.repos.filter((r) => r.id !== id) }));
+        const nav = useFontStore.getState().nav;
+        if (nav.kind === "folder" && nav.path === repo.fontsDir) {
+          useFontStore.getState().setNav({ kind: "repos" });
+        }
+        await refreshLibrary();
+        scheduleSync(0);
+      } catch (e) {
+        toast.error(t("repos.couldntRemove"), String(e));
+      }
+    });
+  },
+
+  setupTools: async () => {
+    set({ toolsSettingUp: true });
+    try {
+      await ipc.buildToolsSetup();
+      set({ toolsReady: true });
+      toast.success(t("repos.toolsReady"));
+      return true;
+    } catch (e) {
+      toast.error(t("repos.couldntSetUpTools"), String(e));
+      return false;
+    } finally {
+      set({ toolsSettingUp: false });
+    }
+  },
+
+  buildRepo: async (id) => {
+    await withBusy(id, async () => {
+      try {
+        const { repo } = await ipc.repoBuild(id);
+        putRepo(repo);
+        await refreshLibrary();
+        scheduleSync(0);
+        toast.success(t("repos.built"), t("repos.addedSub", { count: repo.fonts, name: repoName(repo) }));
+      } catch (e) {
+        toast.error(t("repos.couldntBuild"), String(e));
+      }
+    });
+  },
+
+  checkAll: async (quiet = false) => {
+    if (get().checking) return;
+    set({ checking: true });
+    try {
+      const repos = await ipc.repoCheckAll();
+      set({ repos });
+      const fresh = repos.filter((r) => r.updateAvailable && !r.pin).length;
+      if (fresh > 0) toast.success(t("repos.updatesFound", { count: fresh }));
+      else if (!quiet) toast.success(t("repos.upToDate"));
+    } catch (e) {
+      if (!quiet) toast.error(t("repos.couldntCheck"), String(e));
+    } finally {
+      set({ checking: false });
+    }
+  },
+
+  loadRefs: async (id) => {
+    try {
+      return await ipc.repoRefs(id);
+    } catch (e) {
+      toast.error(t("repos.couldntCheck"), String(e));
+      return null;
+    }
+  },
+}));
+
+export function repoName(repo: Pick<Repo, "url" | "local" | "id">): string {
+  if (repo.url) {
+    const parts = repo.url.replace(/\.git$/, "").split(/[/:]/).filter(Boolean);
+    return parts.slice(-2).join("/");
+  }
+  if (repo.local) return repo.local.split(/[\\/]/).filter(Boolean).pop() ?? repo.id;
+  return repo.id;
+}
+
+export function repoWebUrl(repo: Pick<Repo, "url">): string | null {
+  if (repo.url.startsWith("https://")) return repo.url;
+  const m = /^git@([^:]+):(.+?)(\.git)?$/.exec(repo.url);
+  return m ? `https://${m[1]}/${m[2]}` : null;
+}

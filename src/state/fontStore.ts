@@ -74,7 +74,8 @@ export type Nav =
   | { kind: "system" }
   | { kind: "lastImported" }
   | { kind: "folder"; path: string }
-  | { kind: "online" };
+  | { kind: "online" }
+  | { kind: "repos" };
 
 export interface Family {
   name: string;
@@ -336,6 +337,7 @@ export type SettingsPage =
   | "sidebar"
   | "connections"
   | "data"
+  | "sync"
   | "about";
 
 let prefsTimer: ReturnType<typeof setTimeout> | undefined;

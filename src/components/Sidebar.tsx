@@ -1,9 +1,10 @@
 import { motion } from "motion/react";
-import { ChevronDown, Clock, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, Power, PowerOff, Star, Tag, Trash2 } from "lucide-react";
+import { ChevronDown, Clock, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, GitBranch, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, Power, PowerOff, Star, Tag, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spring, springSoft, staggerDelay } from "../design/springs";
 import { allTags, familiesFor, useFontStore, type Family, type Nav } from "../state/fontStore";
+import { useCloudStore } from "../state/cloudStore";
 import { mergeOrder, SIDEBAR_DEFAULT_WIDTH } from "../lib/sidebarLayout";
 import { useReorder } from "../lib/useReorder";
 import { exportCollection, exportFontList } from "../lib/menus";
@@ -233,6 +234,7 @@ export function Sidebar() {
   const favorites = useFontStore((s) => s.favorites);
   const lastImported = useFontStore((s) => s.lastImported);
   const trash = useFontStore((s) => s.trash);
+  const repoUpdates = useCloudStore((s) => s.repos.filter((r) => r.updateAvailable && !r.pin && !r.local).length);
   const onlineEnabled = useFontStore((s) => s.settings.onlineFontsEnabled);
   const deleteCollection = useFontStore((s) => s.deleteCollection);
   const renameCollection = useFontStore((s) => s.renameCollection);
@@ -601,6 +603,13 @@ export function Sidebar() {
             onContextMenu={(e) => openContextMenu(e, hideMenu("online"))}
           />
         )}
+        <NavRow
+          nav={{ kind: "repos" }}
+          icon={<GitBranch size={15} strokeWidth={1.5} />}
+          label={t("side.repos")}
+          count={repoUpdates || undefined}
+          index={i++}
+        />
         {footerShown("trash") && (
           <NavRow
             nav={{ kind: "trash" }}

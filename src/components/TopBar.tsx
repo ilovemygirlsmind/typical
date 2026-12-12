@@ -530,7 +530,7 @@ export function TopBar() {
   const search = useFontStore((s) => s.search);
   const setSearch = useFontStore((s) => s.setSearch);
   const listing = useFontStore(
-    (s) => !["trash", "about", "online"].includes(s.nav.kind) && s.viewMode !== "waterfall",
+    (s) => !["trash", "about", "online", "repos"].includes(s.nav.kind) && s.viewMode !== "waterfall",
   );
 
   const fill = (sizeIndex / (SIZES.length - 1)) * 100;
