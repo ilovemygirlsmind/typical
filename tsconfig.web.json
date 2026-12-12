@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["web/src", "src/lib/sync", "src/vite-env.d.ts"]
+}

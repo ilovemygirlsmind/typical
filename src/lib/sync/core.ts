@@ -118,6 +118,11 @@ export function inflate(entries: Record<string, Entry>): Curation {
   return c;
 }
 
+/** Rebuilds a library from a remembered flat snapshot. */
+export function fromFlat(flat: Flat): Curation {
+  return inflate(Object.fromEntries(Object.entries(flat).map(([k, v]) => [k, { v, t: "0" }])));
+}
+
 export function liveFlat(entries: Record<string, Entry>): Flat {
   const flat: Flat = {};
   for (const [k, e] of Object.entries(entries)) if (e.v !== null) flat[k] = e.v;

@@ -50,6 +50,8 @@ pub fn sync_configure(
             let path = PathBuf::from(&dir);
             sync::prepare(&path)?;
             watch_dir(&mut state, &sync::fonts_dir(&path).to_string_lossy());
+            // fonts another computer drops into the folder should show up by themselves
+            state.watch_enabled = true;
         }
         if state.sync_dir != dir {
             // a different shared folder is a different library: join it afresh
