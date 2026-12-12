@@ -47,6 +47,14 @@ pub struct AppState {
     pub editors: Option<Vec<crate::editors::Editor>>,
 
     pub keep_static_styles: bool,
+
+    pub device_id: Option<String>,
+
+    pub sync_dir: Option<String>,
+
+    pub sync_enabled: bool,
+
+    pub repos: Vec<crate::gitfonts::Repo>,
 }
 
 pub struct Store(pub Mutex<AppState>);

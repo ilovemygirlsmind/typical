@@ -2,6 +2,9 @@ mod activation;
 mod adobe;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod aliases;
+mod cloud_cmds;
+mod gitfonts;
+mod sync;
 mod affinity;
 mod covers;
 mod diag;
@@ -779,6 +782,17 @@ fn default_library_dir() -> String {
     scanner::managed_font_dir().to_string_lossy().into_owned()
 }
 
+/// Re-reads which folders are watched after sync or a repo changed them.
+pub(crate) fn dirs_changed(app: &tauri::AppHandle) {
+    let (extra, watch) = {
+        let store: State<Store> = app.state();
+        let Ok(state) = store.0.lock() else { return };
+        (state.extra_dirs.clone(), state.watch_enabled)
+    };
+    allow_previews(app, &extra);
+    let _ = apply_watch(app, watch, &extra);
+}
+
 fn allow_dir(app: &tauri::AppHandle, dir: &std::path::Path) {
     let dir = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let _ = app.asset_protocol_scope().allow_directory(&dir, true);
@@ -1265,6 +1279,7 @@ pub fn run() {
             if watch_enabled {
                 let _ = apply_watch(app.handle(), true, &extra_dirs);
             }
+            cloud_cmds::watch_local_projects(app.handle().clone());
             if !cfg!(target_os = "linux") {
                 let affinity_app = app.handle().clone();
                 std::thread::spawn(move || loop {
@@ -1342,7 +1357,24 @@ pub fn run() {
             editor_add_detected,
             editor_update,
             editor_remove,
-            editor_open
+            editor_open,
+            cloud_cmds::sync_info,
+            cloud_cmds::sync_configure,
+            cloud_cmds::sync_read,
+            cloud_cmds::sync_stamp,
+            cloud_cmds::sync_commit,
+            cloud_cmds::sync_catalog,
+            cloud_cmds::repo_list,
+            cloud_cmds::repo_add,
+            cloud_cmds::repo_update,
+            cloud_cmds::repo_set,
+            cloud_cmds::repo_check_all,
+            cloud_cmds::repo_refs,
+            cloud_cmds::repo_remove,
+            cloud_cmds::repo_link_local,
+            cloud_cmds::repo_build,
+            cloud_cmds::build_tools_ready,
+            cloud_cmds::build_tools_setup
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
