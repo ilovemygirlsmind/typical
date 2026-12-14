@@ -546,7 +546,29 @@ struct GhRelease {
     assets: Vec<GhAsset>,
 }
 
-const MAX_ASSET: u64 = 400 * 1024 * 1024;
+/// One release download may be this big, and a whole release this big in
+/// total. Projects that publish dozens of huge packages per release (Iosevka)
+/// would otherwise pull gigabytes.
+const MAX_ASSET: u64 = 150 * 1024 * 1024;
+const MAX_RELEASE: u64 = 300 * 1024 * 1024;
+const MAX_ASSETS: usize = 6;
+
+/// Keeps assets in order until the count or size budget runs out.
+pub fn within_budget(sizes: &[u64]) -> Vec<usize> {
+    let mut total = 0u64;
+    let mut keep = Vec::new();
+    for (i, size) in sizes.iter().enumerate() {
+        if keep.len() >= MAX_ASSETS {
+            break;
+        }
+        if *size > MAX_ASSET || total + size > MAX_RELEASE {
+            continue;
+        }
+        total += size;
+        keep.push(i);
+    }
+    keep
+}
 
 fn wanted_asset(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
@@ -575,9 +597,10 @@ async fn fetch_release_assets(owner: &str, repo: &str, tag: &str, dest: &Path) -
     let assets: Vec<&GhAsset> = release
         .assets
         .iter()
-        .filter(|a| wanted_asset(&a.name) && a.size <= MAX_ASSET)
-        .take(12)
+        .filter(|a| wanted_asset(&a.name))
         .collect();
+    let sizes: Vec<u64> = assets.iter().map(|a| a.size).collect();
+    let assets: Vec<&GhAsset> = within_budget(&sizes).into_iter().map(|i| assets[i]).collect();
     if assets.is_empty() {
         return Ok(0);
     }
@@ -1019,6 +1042,24 @@ mod tests {
     }
 
     #[test]
+    fn every_address_in_the_bundled_list_is_accepted() {
+        let list = include_str!("../../lists/use-modify.txt");
+        let urls: Vec<&str> = list
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .filter_map(|l| l.split_whitespace().next())
+            .collect();
+        assert!(urls.len() > 80);
+        let mut ids = HashSet::new();
+        for url in urls {
+            let parsed = parse_url(url).unwrap_or_else(|e| panic!("{url}: {e}"));
+            assert_eq!(parsed.url, url);
+            ids.insert(parsed.url);
+        }
+    }
+
+    #[test]
     fn refuses_addresses_that_could_be_options_or_local_paths() {
         for bad in [
             "",
@@ -1091,6 +1132,18 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/dev\n\
         assert!(!wanted_asset("font-webfonts.zip"));
         assert!(!wanted_asset("notes.txt"));
         assert_eq!(safe_name("../..\\x.zip"), "_.._x.zip");
+    }
+
+    #[test]
+    fn release_downloads_stay_within_a_budget() {
+        let mb = 1024 * 1024;
+        assert_eq!(within_budget(&[10 * mb, 20 * mb]), vec![0, 1]);
+        // an oversized package is skipped, later small ones still fit
+        assert_eq!(within_budget(&[200 * mb, 5 * mb]), vec![1]);
+        // the total is capped
+        assert_eq!(within_budget(&[140 * mb, 140 * mb, 140 * mb, mb]), vec![0, 1, 3]);
+        // and so is the count
+        assert_eq!(within_budget(&[mb; 20]).len(), 6);
     }
 
     #[test]

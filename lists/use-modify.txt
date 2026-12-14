@@ -1,0 +1,104 @@
+# Fonts from Use & Modify (usemodify.com), a selection of open-source typefaces curated by Raphaël Bastide.
+# In Typical: Repos → Import list → choose this file.
+# collection: Use & Modify
+#
+# Each address is followed by the font's name on the site. Check each font's licence before use.
+
+# --- Repositories the site links to (GitHub)
+https://github.com/rbanffy/3270font                      3270
+https://github.com/lascuolaopensource/bca-font-Adaxi     ADAXI
+https://github.com/abrudz/APL386                         APL386
+https://github.com/sebsan/Bagnard                        Bagnard
+https://github.com/jpt/barlow                            Barlow
+https://github.com/RosaWagner/Borel                      Borel
+https://github.com/metapolator/Breite                    Breite
+https://github.com/metapolator/canola                    Canola
+https://github.com/mother-type/CoasterSans               Coaster Sans
+https://github.com/CatharsisFonts/Cormorant              Cormorant
+https://github.com/sebsan/Cotham                         Cotham Sans
+https://github.com/no-feature/dauphine                   Dauphine
+https://github.com/Marcogouv/Diamond-Grotesk-Typeface    DiamondGrotesk
+https://github.com/playbeing/dinish                      DINish
+https://github.com/paulbernhard/dof                      DOF
+https://github.com/belluzj/fantasque-sans                Fantasque Sans
+https://github.com/froyotam/ferrite-core                 Ferrite core
+https://github.com/brycewilner/Fontlab-Font              Fontlab Font
+https://github.com/Interstices-/GapSans                  Gap Sans
+https://github.com/antonmoglia/Garcia                    Garcia
+https://github.com/larsenwork/Gidole                     Gidole
+https://github.com/chrissimpkins/Hack                    Hack
+https://github.com/brycewilner/Half                      Half
+https://github.com/iaolo/iA-Fonts                        iA Writer
+https://github.com/clauseggers/Inknut-Antiqua            Inknut Antiqua
+https://github.com/BlackFoundryCom/InriaFonts            Inria
+https://github.com/Instrument/instrument-serif           Instrument Serif
+https://github.com/ms-studio/karmilla                    Karmilla
+https://github.com/hatsumatsu/Lab-Mono                   Lab Mono
+https://github.com/bsozoo/LilGrotesk                     Lil Grotesk
+https://github.com/fontalternative/lunchtype             Lunchtype
+https://github.com/subframe7536/maple-font               MapleMono
+https://github.com/optional-is/Meyrin                    Meyrin CERN terminal font
+https://github.com/larsenwork/monoid                     Monoid
+https://github.com/larsenwork/monomusic                  MonoMusic
+https://github.com/LucasLeBihan/Nanook                   Nanook
+https://github.com/JAMO-TYPEFACE/Orbit                   Orbit
+https://github.com/nervousattack/Orchard                 Orchard Linear
+https://github.com/RedHatBrand/overpass                  Overpass
+https://github.com/uplaod/Panamera                       Panamera
+https://github.com/clauseggers/Playfair                  Playfair Display
+https://github.com/roadiz/roadiz                         Roadiz Sans
+https://github.com/googlefonts/rubik                     Rubik
+https://github.com/groupeccc/Rumeur                      Rumeur
+https://github.com/CollectifWech/Savate                  Savate
+https://github.com/atelierBek/selectric                  Selectric
+https://github.com/internet-development/www-server-mono  Server Mono
+https://github.com/sursly/sono                           Sono
+https://github.com/adobe-fonts/source-code-pro           Source Code Pro
+https://github.com/adobe-fonts/source-sans-pro           Source Sans Pro
+https://github.com/EthanNakache/Sprat-type               Sprat
+https://github.com/raphaelbastide/steps-mono             Steps Mono
+https://github.com/carlenlund/techna-sans                Techna Sans
+https://github.com/eliheuer/tenpo                        Toren
+https://github.com/xavierKlein/versionFont               Version
+https://github.com/violetoffice/violet_sans              Violet sans
+https://github.com/raphaelbastide/Whois-mono             Whois Mono
+https://github.com/weiweihuanghuang/Work-Sans            Work Sans
+https://github.com/bsozoo/YoungSerif                     Young Serif
+
+# --- Repositories the site links to (GitLab)
+https://gitlab.com/Luuse/foundry/Autopia                 Autopia
+https://gitlab.com/velvetyne/Avara                       Avara
+https://gitlab.com/bonjour-monde/fonderie/banquise-typeface  Banquise
+https://gitlab.com/swrs/cmrdd                            CMRDD
+https://gitlab.com/ameliedumont/fonts                    Ductus and MetaAccanthis
+https://gitlab.com/raphaelbastide/herbiflora             Herbiflora
+https://gitlab.com/phantomfoundry/karrik_fonts           Karrik
+https://gitlab.com/quentinjuhel/manusquared              Manusquared
+https://gitlab.com/Alune/snap-it-mono-font               Snap-it mono
+https://gitlab.com/bonjour-monde/syne-typeface           Syne
+
+# --- The site links elsewhere; these are the fonts' own repositories, matched by name
+https://github.com/Omnibus-Type/Archivo                  Archivo
+https://github.com/huertatipografica/Caladea             Caladea
+https://github.com/silnrsi/font-charis                   Charis SIL
+https://github.com/Omnibus-Type/Chivo                    Chivo
+https://github.com/intel/clear-sans                      Clear Sans
+https://github.com/dejavu-fonts/dejavu-fonts             DejaVu
+https://github.com/georgd/EB-Garamond                    EB Garamond
+https://github.com/googlefonts/Inconsolata               Inconsolata
+https://github.com/JetBrains/JetBrainsMono               Jet Brains Mono
+https://github.com/indestructible-type/Jost              Jost
+https://github.com/psb1558/Junicode-font                 Junicode
+https://github.com/googlefonts/karla                     Karla
+https://github.com/theleagueof/league-mono               League Mono
+https://github.com/liberationfonts/liberation-fonts      Liberation
+https://github.com/impallari/Libre-Baskerville           Libre Baskerville
+https://github.com/floriankarsten/montagu-slab           Montagu Slab
+https://github.com/Collletttivo/necto-mono               Necto mono
+https://github.com/arrowtype/recursive                   Recursive
+https://github.com/dse/routed-gothic                     Routed Gothic Font
+https://github.com/dharmatype/Sometype-Mono              Sometype Mono
+https://github.com/adobe-fonts/source-serif              Source Serif Pro
+https://github.com/googlefonts/spacemono                 Space Mono
+https://github.com/rubjo/victor-mono                     Victor Mono
+https://github.com/FAlthausen/Vollkorn-Typeface          Vollkorn

@@ -917,5 +917,13 @@
   "repos.updated": "Repository updated",
   "repos.built": "Fonts built",
   "repos.updatesFound_other": "{count} repositories have a newer version",
-  "repos.upToDate": "Every repository is up to date"
+  "repos.upToDate": "Every repository is up to date",
+  "repos.importList": "Import list",
+  "repos.importTitle": "Choose a list of repositories",
+  "repos.importFilter": "Text files",
+  "repos.importEmpty": "That file has no repository addresses in it",
+  "repos.importProgress": "Following {done} of {total}",
+  "repos.importDone": "List imported",
+  "repos.importSummary": "{added} followed, {already} already followed, {failed} failed",
+  "repos.importFailed_other": "{count} repositories couldn't be followed"
 }

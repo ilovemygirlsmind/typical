@@ -5838,3 +5838,79 @@ h2.detail-title.copy-name {
   align-items: center;
   gap: 7px;
 }
+.repos-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: var(--fs-12);
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  min-width: 0;
+}
+.repos-progress > svg {
+  flex: 0 0 auto;
+}
+.repos-progress-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.repos-progress-url {
+  color: var(--text-tertiary);
+}
+.repos-progress-bar {
+  flex: 0 0 120px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(var(--ink-rgb), 0.1);
+  overflow: hidden;
+}
+.repos-progress-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+.repos-failures {
+  padding: 10px 12px;
+  font-size: var(--fs-12);
+  border: 1px solid color-mix(in srgb, var(--error) 40%, transparent);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--error) 6%, transparent);
+  max-height: 180px;
+  overflow-y: auto;
+}
+.repos-failures-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--error);
+  font-weight: 500;
+}
+.repos-failures ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.repos-failures li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.repos-failure-url {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.repos-failure-why {
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}

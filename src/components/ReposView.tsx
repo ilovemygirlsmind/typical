@@ -7,6 +7,7 @@ import {
   FolderGit2,
   FolderOpen,
   GitBranch,
+  ListPlus,
   Hammer,
   Loader2,
   Pin,
@@ -14,10 +15,12 @@ import {
   RefreshCw,
   Trash2,
   Type,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "../design/primitives/Toast";
 import { spring } from "../design/springs";
-import type { RefList, Repo } from "../lib/ipc";
+import { ipc, type RefList, type Repo } from "../lib/ipc";
 import { useT } from "../lib/i18n";
 import { since } from "../lib/since";
 import { repoName, repoWebUrl, useCloudStore } from "../state/cloudStore";
@@ -31,7 +34,25 @@ export function ReposView() {
   const addRepo = useCloudStore((s) => s.addRepo);
   const linkLocal = useCloudStore((s) => s.linkLocal);
   const checkAll = useCloudStore((s) => s.checkAll);
+  const importing = useCloudStore((s) => s.importing);
+  const importFailures = useCloudStore((s) => s.importFailures);
+  const importList = useCloudStore((s) => s.importList);
+  const clearImportFailures = useCloudStore((s) => s.clearImportFailures);
   const [url, setUrl] = useState("");
+
+  const pickList = async () => {
+    const file = await open({
+      multiple: false,
+      title: t("repos.importTitle"),
+      filters: [{ name: t("repos.importFilter"), extensions: ["txt", "list", "md"] }],
+    });
+    if (typeof file !== "string") return;
+    try {
+      await importList(await ipc.readTextFile(file));
+    } catch (e) {
+      toast.error(t("repos.couldntAdd"), String(e));
+    }
+  };
 
   const submit = async () => {
     if (!url.trim() || adding) return;
@@ -73,6 +94,10 @@ export function ReposView() {
             <FolderGit2 size={13} strokeWidth={1.5} />
             <span>{t("repos.linkLocal")}</span>
           </button>
+          <button className="repos-btn" onClick={() => void pickList()} disabled={adding || importing !== null}>
+            <ListPlus size={13} strokeWidth={1.5} />
+            <span>{t("repos.importList")}</span>
+          </button>
           <button className="repos-btn" onClick={() => void checkAll()} disabled={checking || repos.length === 0}>
             <RefreshCw size={13} strokeWidth={1.5} className={checking ? "spin" : ""} />
             <span>{t("repos.check")}</span>
@@ -80,7 +105,38 @@ export function ReposView() {
         </div>
       </div>
 
-      {repos.length === 0 ? (
+      {importing && (
+        <div className="repos-progress" role="status">
+          <Loader2 size={13} className="spin" />
+          <span className="repos-progress-text">
+            {t("repos.importProgress", { done: importing.done + 1, total: importing.total })}
+            <span className="repos-progress-url"> · {importing.current.replace(/^https:\/\//, "")}</span>
+          </span>
+          <span className="repos-progress-bar" aria-hidden>
+            <span style={{ width: `${(importing.done / importing.total) * 100}%` }} />
+          </span>
+        </div>
+      )}
+      {importFailures.length > 0 && !importing && (
+        <div className="repos-failures">
+          <div className="repos-failures-head">
+            <span>{t("repos.importFailed", { count: importFailures.length })}</span>
+            <button className="repos-btn repos-btn-icon" onClick={clearImportFailures} aria-label={t("repos.cancel")}>
+              <X size={13} strokeWidth={1.5} />
+            </button>
+          </div>
+          <ul>
+            {importFailures.map((f) => (
+              <li key={f.url}>
+                <span className="repos-failure-url">{f.url.replace(/^https:\/\//, "")}</span>
+                <span className="repos-failure-why">{f.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {repos.length === 0 && !importing ? (
         <motion.div
           className="empty-state"
           initial={{ opacity: 0, y: 16 }}

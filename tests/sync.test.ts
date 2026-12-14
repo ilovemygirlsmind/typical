@@ -262,3 +262,24 @@ test("the change plan lists only what differs", () => {
   assert.deepEqual(plan.removeRepos, ["two"]);
   assert.ok(planIsEmpty(planChanges(to, to)));
 });
+
+import { parseRepoList } from "../src/lib/repoList.ts";
+
+test("a repo list file gives a collection name and de-duplicated addresses", () => {
+  const list = parseRepoList(
+    [
+      "# Fonts from somewhere",
+      "# collection: Use & Modify",
+      "",
+      "https://github.com/rsms/inter   Inter",
+      "https://github.com/rsms/inter/",
+      "https://GitHub.com/rsms/Inter.git",
+      "owner/font",
+      "  # a comment",
+      "https://gitlab.com/velvetyne/Avara",
+    ].join("\r\n"),
+  );
+  assert.equal(list.collection, "Use & Modify");
+  assert.deepEqual(list.urls, ["https://github.com/rsms/inter", "owner/font", "https://gitlab.com/velvetyne/Avara"]);
+  assert.deepEqual(parseRepoList("\n\n"), { collection: null, urls: [] });
+});

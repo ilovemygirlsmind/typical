@@ -10,6 +10,7 @@ import {
   type RepoSpec,
 } from "../lib/sync/core";
 import { planChanges } from "../lib/sync/plan";
+import { parseRepoList } from "../lib/repoList";
 import { toast } from "../design/primitives/Toast";
 import { t } from "../lib/i18n";
 import { useFontStore } from "./fontStore";
@@ -35,11 +36,17 @@ interface CloudStore {
   checking: boolean;
   toolsReady: boolean;
   toolsSettingUp: boolean;
+  /** A list being followed one repository at a time. */
+  importing: { done: number; total: number; current: string } | null;
+  /** Addresses from the last list that couldn't be followed, with the reason. */
+  importFailures: { url: string; reason: string }[];
 
   init: () => Promise<void>;
   configureSync: (dir: string | null, enabled: boolean) => Promise<void>;
   syncNow: () => Promise<void>;
   addRepo: (url: string, track: RepoTrack) => Promise<boolean>;
+  importList: (text: string) => Promise<void>;
+  clearImportFailures: () => void;
   linkLocal: (path: string) => Promise<void>;
   updateRepo: (id: string) => Promise<void>;
   setRepo: (id: string, patch: { pin?: string | null; track?: RepoTrack }) => Promise<void>;
@@ -238,6 +245,8 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
   checking: false,
   toolsReady: false,
   toolsSettingUp: false,
+  importing: null,
+  importFailures: [],
 
   init: async () => {
     if (started) return;
@@ -330,6 +339,55 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
       set({ adding: false });
     }
   },
+
+  importList: async (text) => {
+    if (get().importing) return;
+    const { collection, urls } = parseRepoList(text);
+    if (urls.length === 0) {
+      toast.error(t("repos.importEmpty"));
+      return;
+    }
+    const failures: { url: string; reason: string }[] = [];
+    const families = new Set<string>();
+    let added = 0;
+    let already = 0;
+    set({ importing: { done: 0, total: urls.length, current: urls[0] }, importFailures: [] });
+    for (let i = 0; i < urls.length; i++) {
+      set({ importing: { done: i, total: urls.length, current: urls[i] } });
+      try {
+        const repo = await ipc.repoAdd(urls[i], null, "releases", false);
+        removedUrls.delete(repo.url);
+        putRepo(repo);
+        added++;
+        for (const f of repo.families) families.add(f);
+      } catch (e) {
+        const reason = String(e);
+        if (reason.includes("already followed")) {
+          already++;
+          const known = get().repos.find((r) => r.url.toLowerCase() === urls[i].toLowerCase());
+          for (const f of known?.families ?? []) families.add(f);
+        } else failures.push({ url: urls[i], reason });
+      }
+    }
+    set({ importing: null, importFailures: failures });
+    await refreshLibrary();
+    if (collection && families.size > 0) {
+      const fonts = useFontStore.getState();
+      const members = [...new Set([...(fonts.collections[collection] ?? []), ...families])];
+      try {
+        await ipc.setCollection(collection, members);
+        useFontStore.setState({ collections: { ...fonts.collections, [collection]: members } });
+      } catch {
+        // the fonts are still there; only the grouping was skipped
+      }
+    }
+    scheduleSync(0);
+    const summary = t("repos.importSummary", { added, already, failed: failures.length });
+    if (failures.length > 0) toast.error(t("repos.importDone"), summary);
+    else toast.success(t("repos.importDone"), summary);
+  },
+
+  clearImportFailures: () => set({ importFailures: [] }),
 
   linkLocal: async (path) => {
     set({ adding: true });
