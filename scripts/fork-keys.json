@@ -98,6 +98,7 @@
  "update.downloading": "Downloading the update",
  "update.failed": "Couldn't update",
  "update.portable": "This is a portable copy. Replace it with the newer portable zip to update.",
+ "menu.addAllToTag": "Tag all",
  "side.repoFolders": "From repos",
  "side.repoFoldersHint": "Folders that belong to followed repositories",
  "repos.importList": "Import list",

@@ -428,6 +428,17 @@ export function Sidebar() {
                   })),
                 ]
               : []),
+            ...(tagCounts.size > 0 && names.length > 0
+              ? [
+                  { kind: "heading", label: translate("menu.addAllToTag") } as const,
+                  ...[...tagCounts.keys()].map((tag) => ({
+                    kind: "check" as const,
+                    label: tag,
+                    checked: names.every((f) => (tags[f] ?? []).includes(tag)),
+                    action: () => void useFontStore.getState().applyTagToFamilies(tag, names),
+                  })),
+                ]
+              : []),
           ]);
         }}
       />

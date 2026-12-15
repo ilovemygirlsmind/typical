@@ -1001,5 +1001,6 @@
   "update.later": "Later",
   "update.downloading": "Downloading the update",
   "update.failed": "Couldn't update",
-  "update.portable": "This is a portable copy. Replace it with the newer portable zip to update."
+  "update.portable": "This is a portable copy. Replace it with the newer portable zip to update.",
+  "menu.addAllToTag": "Tag all"
 }

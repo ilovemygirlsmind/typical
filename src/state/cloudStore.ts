@@ -233,6 +233,25 @@ const putRepo = (repo: Repo) =>
       : [...s.repos, repo],
   }));
 
+// Tags are lowercase everywhere else in the app. An early build of list import wrote the list's
+// tag as typed ("Use & Modify"), which made a second tag beside the lowercase one. Fold them.
+async function foldTagCase(): Promise<void> {
+  const tags = { ...useFontStore.getState().tags };
+  let changed = false;
+  for (const [family, list] of Object.entries(tags)) {
+    const folded = [...new Set(list.map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    if (folded.length === list.length && folded.every((x, i) => x === list[i])) continue;
+    try {
+      await ipc.setTags(family, folded);
+      tags[family] = folded;
+      changed = true;
+    } catch {
+      // left as it was; tried again next launch
+    }
+  }
+  if (changed) useFontStore.setState({ tags });
+}
+
 export const useCloudStore = create<CloudStore>((set, get) => ({
   info: null,
   status: "off",
@@ -258,6 +277,7 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
         ipc.buildToolsReady(),
       ]);
       set({ info, repos, toolsReady, status: info.enabled ? "idle" : "off" });
+      void foldTagCase();
     } catch {
       return;
     }
@@ -381,14 +401,15 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
         // the fonts are still there; only the grouping was skipped
       }
     }
-    if (tag && families.size > 0) {
+    const cleanTag = tag?.trim().toLowerCase();
+    if (cleanTag && families.size > 0) {
       const tags = { ...useFontStore.getState().tags };
       for (const family of families) {
         const have = tags[family] ?? [];
-        if (have.includes(tag)) continue;
+        if (have.includes(cleanTag)) continue;
         try {
-          await ipc.setTags(family, [...have, tag]);
-          tags[family] = [...have, tag];
+          await ipc.setTags(family, [...have, cleanTag]);
+          tags[family] = [...have, cleanTag];
         } catch {
           // the font is still there; only its tag was skipped
         }
