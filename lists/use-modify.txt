@@ -102,3 +102,7 @@ https://github.com/adobe-fonts/source-serif              Source Serif Pro
 https://github.com/googlefonts/spacemono                 Space Mono
 https://github.com/rubjo/victor-mono                     Victor Mono
 https://github.com/FAlthausen/Vollkorn-Typeface          Vollkorn
+
+# --- Found while downloading the other-site fonts (the font's own site links to the repository)
+https://github.com/rainbowunicornstudio/healtheweb-typeface  Heal the web
+https://github.com/pygmalion-y/hibana                    Hibana

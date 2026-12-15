@@ -27,7 +27,7 @@ It has its own name, app id (`app.typical.desktop`) and data folder (`Typical`),
 | `src-tauri/src/gitfonts.rs` | Everything git: address parsing, refs, picking fonts, release assets, building. |
 | `src-tauri/src/cloud_cmds.rs` | Tauri commands for sync and repos. |
 | `web/src/` | Web app: `dropbox.ts` (PKCE + file calls), `library.ts`, `fontmeta.ts`, `App.tsx`. |
-| `lists/use-modify.txt` | 93 repos for the fonts on usemodify.com. `lists/use-modify-no-repo.md` lists the rest. |
+| `lists/use-modify.txt` | 95 repos for the fonts on usemodify.com. `lists/use-modify-no-repo.md` lists the rest; `lists/use-modify-download-status.md` says which of those were downloaded and which hit a wall. |
 | `scripts/fork-keys.json` | English wording for the fork's screens; `pnpm i18n:fork` copies it into every locale. |
 
 Sync folder layout: `fonts/` (font files), `sync/<device>.json` (one per device, written only by that device), `catalog/<device>.json` (what is in `fonts/`, for the web app).
@@ -49,17 +49,18 @@ Pushing to `main` runs `.github/workflows/workflowLatest_.yml`, which builds Win
 
 ## State as of 2026-12-15
 
-- All four desktop builds pass. Nobody has run the app on a real machine yet; that is the first thing to check.
+- All four desktop builds pass.
+- Run for real on Windows 11 (Sethy's Foley PC, 0.21.1 installer): first launch, Dropbox folder detection, sync folder at `Dropbox/Apps/Typical`, and Repos → Import list with `lists/use-modify.txt`. 91 of 93 repos imported (222 fonts in the "Use & Modify" collection), including the release-download path (3270).
+- Monoid and Recursive failed on Windows with "invalid path": their trees hold names Windows can't have (`*`, `:`). `checkout()` in `gitfonts.rs` now leaves such files out on Windows (sparse-checkout rules plus `core.protectNTFS=false` for that one command). Tested on Linux only (`live_checkout_leaves_out_unholdable_names`); not yet confirmed on Windows.
 - Web app builds; the Pages deploy fails because Pages isn't enabled on the repo (a private repo needs a paid plan, or make the repo public).
-- Sethy has not set up sync or imported the Use & Modify list yet.
+- Use & Modify fonts without a repo: 47 downloaded to `Downloads\use-modify` on Sethy's PC, 12 from Google Fonts are in the sync folder's `fonts/`. What's left and why is in `lists/use-modify-download-status.md`.
 
 ### Not yet tested for real
 
 - Dropbox sign-in and file calls from the web app (only tested against a stand-in).
-- Downloading fonts attached to GitHub releases (`fetch_release_assets`); the build sandbox blocked api.github.com.
-- Building from source with fontmake/gftools.
-- The 10 GitLab repos in `lists/use-modify.txt`.
-- Anything Windows-specific: Dropbox folder detection (`%LOCALAPPDATA%\Dropbox\info.json`), `git` being on PATH, the build-tools venv (`Scripts\*.exe`), and `core.hooksPath=/dev/null` in `git_cmd`.
+- Building from source with fontmake/gftools, and the build-tools venv on Windows (`Scripts\*.exe`).
+- Whether each of the 10 GitLab repos and the other release-only repos came up with fonts (the import reported no error for them; nobody has looked at each one).
+- macOS and Linux on a real machine.
 
 ### Known gaps
 

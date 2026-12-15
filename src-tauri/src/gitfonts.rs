@@ -345,11 +345,73 @@ fn fetch_checkout(id: &str, url: &str, target: &Target) -> Result<String, String
         }
         // A short commit id can't be fetched on its own: get history and look it up.
         git(Some(&dir), &["fetch", "-q", "--no-tags", "origin"])?;
-        git(Some(&dir), &["checkout", "-q", "--detach", "-f", &target.fetch])?;
+        checkout(&dir, &target.fetch, cfg!(windows))?;
     } else {
-        git(Some(&dir), &["checkout", "-q", "--detach", "-f", "FETCH_HEAD"])?;
+        checkout(&dir, "FETCH_HEAD", cfg!(windows))?;
     }
     git(Some(&dir), &["rev-parse", "--short=10", "HEAD"])
+}
+
+/// True when Windows can't hold a file with this name, or when the name could be mistaken for
+/// git's own folder there. Such files are left out of the checkout on Windows.
+pub fn windows_cant_hold(path: &str) -> bool {
+    const RESERVED: [&str; 22] = [
+        "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+        "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+    ];
+    path.split('/').any(|part| {
+        let lower = part.to_ascii_lowercase();
+        let stem = lower.split('.').next().unwrap_or("");
+        let bytes = lower.as_bytes();
+        let short_name = bytes.windows(2).any(|w| w[0] == b'~' && w[1].is_ascii_digit());
+        part.chars().any(|c| matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*' | '\\') || (c as u32) < 32)
+            || part.ends_with('.')
+            || part.ends_with(' ')
+            || RESERVED.contains(&stem)
+            || lower.trim_end_matches(['.', ' ']) == ".git"
+            || short_name
+    })
+}
+
+/// One line for git's sparse-checkout file that leaves out exactly this path.
+pub fn sparse_exclude(path: &str) -> String {
+    let mut line = String::from("!/");
+    for c in path.chars() {
+        if c.is_ascii() && !(c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-')) {
+            line.push('\\');
+        }
+        line.push(c);
+    }
+    line
+}
+
+/// Checks out `rev`. With `skip_unholdable`, files Windows can't hold are left out instead of
+/// failing the whole checkout ("invalid path"), which is what git does by default there.
+fn checkout(dir: &Path, rev: &str, skip_unholdable: bool) -> Result<(), String> {
+    if !skip_unholdable {
+        git(Some(dir), &["checkout", "-q", "--detach", "-f", rev])?;
+        return Ok(());
+    }
+    let listing = git(Some(dir), &["ls-tree", "-r", "-z", "--name-only", rev])?;
+    let skipped: Vec<&str> = listing.split('\0').filter(|p| !p.is_empty() && windows_cant_hold(p)).collect();
+    let mut rules = String::from("/*\n");
+    for path in &skipped {
+        if !path.contains('\n') {
+            rules.push_str(&sparse_exclude(path));
+            rules.push('\n');
+        }
+    }
+    let info = dir.join(".git").join("info");
+    fs::create_dir_all(&info).map_err(|e| e.to_string())?;
+    fs::write(info.join("sparse-checkout"), rules).map_err(|e| e.to_string())?;
+    // git's NTFS guard refuses these names even when they are left out of the working folder,
+    // so it is lifted for this one command, and only when something is being left out.
+    let guard = if skipped.is_empty() { "core.protectNTFS=true" } else { "core.protectNTFS=false" };
+    git(
+        Some(dir),
+        &["-c", "core.sparseCheckout=true", "-c", "core.sparseCheckoutCone=false", "-c", guard, "checkout", "-q", "--detach", "-f", rev],
+    )?;
+    Ok(())
 }
 
 // ---------------------------------------------------------------- picking fonts
@@ -1192,6 +1254,57 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/dev\n\
         assert_eq!(fs::read(dest.join("Font.ttf")).unwrap(), b"new");
         assert!(!dest.join("Font-2.ttf").exists());
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn spots_names_windows_cant_hold() {
+        for bad in [
+            "Utilities/Monoid-*.fea",
+            "docs/partial-fonts/wght-300-800/Rec--MONO=1_wght=300:800.woff2",
+            "a/con.txt", "aux", "dir./x.ttf", "x.ttf ", "a/.git/config", "A/.GIT./hooks/x", "git~1/config", "a/gitmod~1",
+            "what?.otf", "a|b.ttf", "back\\slash.ttf",
+        ] {
+            assert!(windows_cant_hold(bad), "{bad}");
+        }
+        for fine in ["fonts/ttf/Monoid-Regular.ttf", ".gitignore", ".github/workflows/x.yml", "Console/a.otf", "sources/My Font.glyphs", "a~b.ttf"] {
+            assert!(!windows_cant_hold(fine), "{fine}");
+        }
+    }
+
+    #[test]
+    fn sparse_rules_name_one_path_literally() {
+        assert_eq!(sparse_exclude("Utilities/Monoid-*.fea"), "!/Utilities/Monoid-\\*.fea");
+        assert_eq!(sparse_exclude("a b/[x]#!.ttf "), "!/a\\ b/\\[x\\]\\#\\!.ttf\\ ");
+    }
+
+    /// Talks to GitHub. Checks out a repo that has names Windows can't hold, the way Windows does.
+    #[test]
+    #[ignore]
+    fn live_checkout_leaves_out_unholdable_names() {
+        let dir = std::env::temp_dir().join(format!("typical-unholdable-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        git(Some(&dir), &["init", "-q"]).unwrap();
+        git(Some(&dir), &["remote", "add", "origin", "--", "https://github.com/larsenwork/monoid"]).unwrap();
+        git(Some(&dir), &["fetch", "-q", "--depth", "1", "--no-tags", "origin", "--", "refs/tags/0.61"]).unwrap();
+        checkout(&dir, "FETCH_HEAD", true).unwrap();
+        let mut left_out = 0;
+        for path in git(Some(&dir), &["ls-tree", "-r", "-z", "--name-only", "HEAD"]).unwrap().split('\0') {
+            if path.is_empty() {
+                continue;
+            }
+            if windows_cant_hold(path) {
+                left_out += 1;
+                assert!(!dir.join(path).exists(), "{path} should be left out");
+            } else {
+                assert!(dir.join(path).exists(), "{path} should be there");
+            }
+        }
+        println!("left out {left_out}; fonts found {}", walk_fonts(&dir).len());
+        assert!(left_out > 0);
+        // A second checkout over the same folder must still work.
+        checkout(&dir, "FETCH_HEAD", true).unwrap();
+        let _ = fs::remove_dir_all(&dir);
     }
 
     /// Talks to GitHub; run with `cargo test live_ -- --ignored --nocapture`.
