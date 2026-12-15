@@ -526,6 +526,43 @@ async fn fonts_with_char(paths: Vec<String>, codepoint: u32) -> Result<Vec<Strin
         .map_err(|e| e.to_string())
 }
 
+/// A short run of the characters a font actually has, for previewing fonts with no ordinary
+/// letters (symbol, icon and guide-line fonts).
+#[tauri::command]
+async fn font_sample_chars(path: String, face_index: u32, max: usize) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let data = parser::read_sfnt(std::path::Path::new(&path)).map_err(|e| e.to_string())?;
+        let face = ttf_parser::Face::parse(&data, face_index).map_err(|e| e.to_string())?;
+        Ok(sample_chars(&face, max.clamp(1, 80)))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn sample_chars(face: &ttf_parser::Face, max: usize) -> String {
+    let mut found: Vec<char> = Vec::new();
+    if let Some(cmap) = face.tables().cmap {
+        for sub in cmap.subtables.into_iter().filter(|t| t.is_unicode()) {
+            sub.codepoints(|cp| {
+                if found.len() >= max * 4 {
+                    return;
+                }
+                if let Some(c) = char::from_u32(cp) {
+                    if !c.is_control() && !c.is_whitespace() && sub.glyph_index(cp).is_some_and(|g| g.0 != 0) {
+                        found.push(c);
+                    }
+                }
+            });
+            if !found.is_empty() {
+                break;
+            }
+        }
+    }
+    found.sort_unstable();
+    found.dedup();
+    found.into_iter().take(max).collect()
+}
+
 fn sweep_charset(paths: &[String], ch: char) -> Vec<String> {
     let workers = std::thread::available_parallelism()
         .map(|n| n.get())
@@ -1343,6 +1380,7 @@ pub fn run() {
             get_preview_font,
             portable_dir,
             fonts_with_char,
+            font_sample_chars,
             set_ui_scale,
             get_prefs,
             set_prefs,

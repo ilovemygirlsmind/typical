@@ -20,11 +20,73 @@ function ensureLoaded(face: ZFontFace): void {
   ensurePathLoaded(cssName(face), face.previewPath ?? face.path, face);
 }
 
+// A 624-byte font that maps every character to an empty glyph a quarter-em wide. It is added
+// under each preview font's own name, before the real font, so a character the real font lacks
+// shows as a gap instead of being borrowed from the browser's default serif. Chromium gives the
+// later-added face priority and falls through to the earlier one per character; other engines
+// are not known to, so this is only done where the webview is Chromium (Windows).
+const BLANK_FONT_B64 =
+  "AAEAAAAKAIAAAwAgT1MvMkUAQpUAAAEoAAAAYGNtYXAAIrhhAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZC2lG14AAACsAAAANmhoZWEDIgA0AAAA5AAAACRobXR4APoAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lCTLnOgAAAdAAAABycG9zdG1nc80AAAJEAAAALAABAAAAAQAAypW51F8PPPUAAwPoAAAAAOdHbT8AAAAA50dtPwAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAAMg/zgAAAD6AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwD6AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz8/PwAAACD//wMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAAA+gAAAAAAAAAAAAEAAwAKAAAADAANAAAAAAAoAAAAAAAAAAIAAAAgAADX/wAAAAEAAOAAABD//wAAAAEAAAAAAAAAAAAAAAAAAAAEADYAAQAAAAAAAQANAAAAAQAAAAAAAgAHAA0AAwABBAkAAQAaABQAAwABBAkAAgAOAC5UeXBpY2FsIEJsYW5rUmVndWxhcgBUAHkAcABpAGMAYQBsACAAQgBsAGEAbgBrAFIAZQBnAHUAbABhAHIAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAECBWJsYW5r";
+export const BLANK_ADVANCE_EM = 0.25;
+const blankUnderlay = /\b(Chrome|Edg)\//.test(navigator.userAgent);
+let blankBytes: ArrayBuffer | null = null;
+
+function addBlankUnder(name: string): Promise<void> {
+  if (!blankUnderlay) return Promise.resolve();
+  if (!blankBytes) blankBytes = Uint8Array.from(atob(BLANK_FONT_B64), (c) => c.charCodeAt(0)).buffer;
+  const blank = new FontFace(name, blankBytes.slice(0));
+  return blank.load().then(
+    () => {
+      document.fonts.add(blank);
+    },
+    () => {},
+  );
+}
+
 function loadSource(name: string, source: string | ArrayBuffer): Promise<void> {
   const ff = new FontFace(name, source);
-  return ff.load().then(() => {
-    document.fonts.add(ff);
-  });
+  return ff.load().then(() =>
+    addBlankUnder(name).then(() => {
+      document.fonts.add(ff);
+    }),
+  );
+}
+
+/** True when `text`, set in the preview font `fontFamily`, would draw nothing at all. */
+export function drawsNothing(fontFamily: string, text: string): boolean {
+  if (!blankUnderlay || !text.trim()) return false;
+  const ctx = (probe ??= document.createElement("canvas").getContext("2d"));
+  if (!ctx) return false;
+  ctx.font = `40px "${fontFamily}"`;
+  const m = ctx.measureText(text);
+  return m.actualBoundingBoxAscent + m.actualBoundingBoxDescent <= 0 || m.actualBoundingBoxRight + m.actualBoundingBoxLeft <= 0;
+}
+let probe: CanvasRenderingContext2D | null | undefined;
+
+const ownSamples = new Map<string, string>();
+
+/** The preview text to show: the usual sample, or a run of the font's own characters when the
+ *  font has none of the sample's (symbol, icon and guide-line fonts). */
+export function useOwnText(fontFamily: string | null, face: ZFontFace | null, text: string): string {
+  const [, bump] = useState(0);
+  const empty = Boolean(fontFamily && face && drawsNothing(fontFamily, text));
+  const key = face ? `${face.path}#${face.faceIndex ?? 0}` : "";
+  useEffect(() => {
+    if (!empty || !face || ownSamples.has(key)) return;
+    let alive = true;
+    ipc
+      .fontSampleChars(face.previewPath ?? face.path, face.faceIndex ?? 0, 32)
+      .then((chars) => {
+        ownSamples.set(key, chars);
+        if (alive) bump((n) => n + 1);
+      })
+      .catch(() => ownSamples.set(key, ""));
+    return () => {
+      alive = false;
+    };
+  }, [empty, face, key]);
+  if (!empty) return text;
+  return ownSamples.get(key) || text;
 }
 
 function systemSources(face: ZFontFace): string {

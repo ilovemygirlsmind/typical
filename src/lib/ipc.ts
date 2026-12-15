@@ -332,6 +332,8 @@ export const ipc = {
   setPrefs: (prefs: Record<string, unknown>) => invoke<void>("set_prefs", { prefs }),
   fontsWithChar: (paths: string[], codepoint: number) =>
     invoke<string[]>("fonts_with_char", { paths, codepoint }),
+  fontSampleChars: (path: string, faceIndex: number, max: number) =>
+    invoke<string>("font_sample_chars", { path, faceIndex, max }),
   setUiScale: (scale: number | null) => invoke<number>("set_ui_scale", { scale }),
   syncInfo: () => invoke<SyncInfo>("sync_info"),
   syncConfigure: (dir: string | null, enabled: boolean) =>

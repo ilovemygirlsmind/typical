@@ -4,7 +4,7 @@ import { AlertTriangle, ChevronRight, Lock, Star } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, springSoft, staggerDelay } from "../design/springs";
-import { useFontCss } from "../lib/fontLoader";
+import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
 import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
@@ -157,7 +157,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const size = SIZES[sizeIndex];
   const lead = family.faces.find((f) => f.style === "Regular") ?? family.faces[0];
   const { fontFamily, failed } = useFontCss(lead);
-  const text = previewText(sampleText, family.name, previewUppercase);
+  const text = useOwnText(fontFamily, lead, previewText(sampleText, family.name, previewUppercase));
   const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
   const canExpand = family.styleCount > 1;
   const showStyles = expanded && canExpand;
