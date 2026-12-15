@@ -10,15 +10,17 @@ import { FamilyCard } from "./FamilyCard";
 import type { Family } from "../state/fontStore";
 import { SIZES, useFontStore } from "../state/fontStore";
 
-/** A base family with the families named as its offshoots tucked under it. */
+/** A family with the families related to it by name tucked under it. */
 const RelatedGroup = memo(function RelatedGroup({
   base,
   members,
+  stem,
   open,
   onToggle,
 }: {
   base: Family;
   members: Family[];
+  stem: string;
   open: boolean;
   onToggle: (name: string) => void;
 }) {
@@ -27,7 +29,7 @@ const RelatedGroup = memo(function RelatedGroup({
   const switchable = [base, ...members].filter((f) => f.deactivatable);
   const allOn = switchable.length > 0 && switchable.every((f) => f.active);
   const someOn = switchable.some((f) => f.active || f.partial);
-  const names = members.map((m) => suffixOf(m.name, base.name)).join(", ");
+  const names = members.map((m) => suffixOf(m.name, stem)).join(", ");
 
   return (
     <div className={`family-group ${open ? "is-open" : ""}`}>
@@ -165,6 +167,7 @@ export function FontGrid({ families }: { families: Family[] }) {
                   <RelatedGroup
                     base={row.base}
                     members={row.members}
+                    stem={row.stem}
                     open={openGroups.has(row.base.name)}
                     onToggle={toggleGroup}
                   />
