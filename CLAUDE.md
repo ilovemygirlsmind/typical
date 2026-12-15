@@ -50,12 +50,12 @@ Pushing to `main` runs `.github/workflows/workflowLatest_.yml`, which builds Win
 ## State as of 2026-12-15
 
 - All four desktop builds pass.
-- Run for real on Windows 11 (a Windows 11 PC, 0.21.1 installer): first launch, Dropbox folder detection, sync folder at `Dropbox/Apps/Typical`, and Repos → Import list with `lists/use-modify.txt`. 91 of 93 repos imported (222 fonts in the "Use & Modify" collection), including the release-download path (3270).
+- Run for real on Windows 11 (a Windows 11 PC, 0.21.1 installer): first launch, Dropbox folder detection, sync folder at `Dropbox/Typical` (not under `Apps/`; it must move to `Dropbox/Apps/<app name>` before web sign-in can see it), and Repos → Import list with `lists/use-modify.txt`. 91 of 93 repos imported (222 fonts in the "Use & Modify" collection), including the release-download path (3270).
 - Monoid and Recursive failed on Windows with "invalid path": their trees hold names Windows can't have (`*`, `:`). `checkout()` in `gitfonts.rs` now leaves such files out on Windows (sparse-checkout rules plus `core.protectNTFS=false` for that one command). Confirmed on Windows for Monoid (0.21.5). Recursive then failed with "Filename too long" (Windows' 260-character paths), so git now runs with `core.longpaths=true`; that part is not yet confirmed on Windows.
 - Seen working on Windows in 0.21.5: list import tags fonts (`# tag:`), and the sidebar tucks repo folders under one "From repos" row (closed by default; `Sidebar.tsx`).
 - In-app updates (merged; first release v0.21.5, repo now public): Tauri updater plugin, `src/lib/updater.ts`, About → Check for updates, and a check 8 s after launch. CI stamps each build `major.minor.<run number>` (`scripts/ci-version.mjs`), signs it, and publishes a release with `latest.json` (`scripts/make-latest-json.mjs`). Needs the `TAURI_SIGNING_PRIVATE_KEY` secret matching the pubkey in `tauri.conf.json`; builds fail without it. Confirmed on Windows: 0.21.5 updated itself to 0.21.7. The release publishes when Windows built even if macOS runners never turn up, so a release can lack a Mac build.
 - Web app builds; the Pages deploy fails because Pages isn't enabled on the repo (a private repo needs a paid plan, or make the repo public).
-- Use & Modify fonts without a repo: 47 downloaded to `Downloads\use-modify` on Sethy's PC, 12 from Google Fonts are in the sync folder's `fonts/`. What's left and why is in `lists/use-modify-download-status.md`.
+- Use & Modify fonts without a repo: 47 downloaded and unpacked into the sync folder at `fonts/use-modify/` (248 font files; ProFont came without a TTF and still needs one), 12 from Google Fonts are in `fonts/ofl/`. What's left and why is in `lists/use-modify-download-status.md`.
 
 ### Not yet tested for real
 
