@@ -35,6 +35,7 @@ Ranchers, Redaction, Tuffy, UniFraktur.
 | --- | --- |
 | Heal the web | https://github.com/rainbowunicornstudio/healtheweb-typeface |
 | Hibana | https://github.com/pygmalion-y/hibana |
+| AUTHENTIC Sans | https://github.com/authenticbusiness/authentic-sans |
 
 ## Hit a wall
 
