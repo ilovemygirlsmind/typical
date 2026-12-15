@@ -241,7 +241,29 @@ export function Sidebar() {
   const setFamilyTags = useFontStore((s) => s.setFamilyTags);
   const pendingCollectionFor = useFontStore((s) => s.pendingCollectionFor);
   const extraDirs = useFontStore((s) => s.settings.extraDirs);
+  // Folders that belong to followed repos are tucked under one row so they don't bury the user's own.
+  const repoFontDirs = useCloudStore((s) => s.repos.map((r) => r.fontsDir).join("\n"));
+  const repoDirSet = new Set(repoFontDirs ? repoFontDirs.split("\n") : []);
+  const plainDirs = extraDirs.filter((d) => !repoDirSet.has(d));
+  const repoDirs = extraDirs.filter((d) => repoDirSet.has(d));
+  const [repoFoldersPref, setRepoFoldersPref] = useState(() => {
+    try {
+      return localStorage.getItem("typical.repoFoldersOpen") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleRepoFolders = () => {
+    const next = !repoFoldersOpen;
+    setRepoFoldersPref(next);
+    try {
+      localStorage.setItem("typical.repoFoldersOpen", next ? "1" : "0");
+    } catch {
+      // not remembered, that's all
+    }
+  };
   const nav = useFontStore((s) => s.nav);
+  const repoFoldersOpen = repoFoldersPref || (nav.kind === "folder" && repoDirSet.has(nav.path));
   const setNav = useFontStore((s) => s.setNav);
   const sidebarWidth = useFontStore((s) => s.sidebarWidth);
   const sidebarOrder = useFontStore((s) => s.sidebarOrder);
@@ -355,6 +377,60 @@ export function Sidebar() {
       </button>
       {extra}
     </div>
+  );
+
+  const folderRow = (dir: string) => (
+      <NavRow
+        key={dir}
+        nav={{ kind: "folder", path: dir }}
+        icon={<Folder size={15} strokeWidth={1.5} />}
+        label={folderLabel(dir)}
+        title={dir}
+        count={folderCounts.get(dir) ?? 0}
+        index={i++}
+        onContextMenu={(e) => {
+          const inside = allFamilies.filter((f) =>
+            f.faces.some((face) => inFolder(face.path, dir)),
+          );
+          const names = inside.map((f) => f.name);
+          const subfolders = folderGroups(inside, dir, true).size;
+          openContextMenu(e, [
+            {
+              label: translate("menu.showInFileManager"),
+              icon: <FolderOpen size={14} strokeWidth={1.5} />,
+              action: () =>
+                revealItemInDir(dir).catch((err) =>
+                  toast.error(translate("toast.couldntOpenFileManager"), String(err)),
+                ),
+            },
+            { kind: "separator" },
+            {
+              label: translate("menu.collectFolder", { name: folderLabel(dir) }),
+              icon: <FolderPlus size={14} strokeWidth={1.5} />,
+              disabled: names.length === 0,
+              action: () => void useFontStore.getState().collectFolder(dir, false),
+            },
+            {
+              label: translate("menu.collectSubfolders", { count: subfolders }),
+              icon: <FolderTree size={14} strokeWidth={1.5} />,
+              disabled: subfolders === 0,
+              action: () => void useFontStore.getState().collectFolder(dir, true),
+            },
+            ...(collectionNames.length > 0 && names.length > 0
+              ? [
+                  { kind: "heading", label: translate("menu.addAllToCollection") } as const,
+                  ...collectionNames.map((name) => ({
+                    kind: "check" as const,
+                    label: name,
+                    checked: names.every((f) => (collections[name] ?? []).includes(f)),
+                    action: () =>
+                      void useFontStore.getState().toggleFamiliesInCollection(name, names),
+                  })),
+                ]
+              : []),
+          ]);
+        }}
+      />
   );
 
   const sections: Record<string, () => ReactNode> = {
@@ -486,60 +562,22 @@ export function Sidebar() {
         className={`sidebar-section ${collapsed.includes("folders") ? "sidebar-collapsed" : ""}`}
       >
         {heading("folders", t("side.watchedFolders"))}
-        {!collapsed.includes("folders") &&
-          extraDirs.map((dir) => (
-            <NavRow
-              key={dir}
-              nav={{ kind: "folder", path: dir }}
-              icon={<Folder size={15} strokeWidth={1.5} />}
-              label={folderLabel(dir)}
-              title={dir}
-              count={folderCounts.get(dir) ?? 0}
-              index={i++}
-              onContextMenu={(e) => {
-                const inside = allFamilies.filter((f) =>
-                  f.faces.some((face) => inFolder(face.path, dir)),
-                );
-                const names = inside.map((f) => f.name);
-                const subfolders = folderGroups(inside, dir, true).size;
-                openContextMenu(e, [
-                  {
-                    label: translate("menu.showInFileManager"),
-                    icon: <FolderOpen size={14} strokeWidth={1.5} />,
-                    action: () =>
-                      revealItemInDir(dir).catch((err) =>
-                        toast.error(translate("toast.couldntOpenFileManager"), String(err)),
-                      ),
-                  },
-                  { kind: "separator" },
-                  {
-                    label: translate("menu.collectFolder", { name: folderLabel(dir) }),
-                    icon: <FolderPlus size={14} strokeWidth={1.5} />,
-                    disabled: names.length === 0,
-                    action: () => void useFontStore.getState().collectFolder(dir, false),
-                  },
-                  {
-                    label: translate("menu.collectSubfolders", { count: subfolders }),
-                    icon: <FolderTree size={14} strokeWidth={1.5} />,
-                    disabled: subfolders === 0,
-                    action: () => void useFontStore.getState().collectFolder(dir, true),
-                  },
-                  ...(collectionNames.length > 0 && names.length > 0
-                    ? [
-                        { kind: "heading", label: translate("menu.addAllToCollection") } as const,
-                        ...collectionNames.map((name) => ({
-                          kind: "check" as const,
-                          label: name,
-                          checked: names.every((f) => (collections[name] ?? []).includes(f)),
-                          action: () =>
-                            void useFontStore.getState().toggleFamiliesInCollection(name, names),
-                        })),
-                      ]
-                    : []),
-                ]);
-              }}
-            />
-          ))}
+        {!collapsed.includes("folders") && plainDirs.map(folderRow)}
+        {!collapsed.includes("folders") && repoDirs.length > 0 && (
+          <button
+            className="nav-row nav-group-toggle"
+            onClick={toggleRepoFolders}
+            aria-expanded={repoFoldersOpen}
+            title={t("side.repoFoldersHint")}
+          >
+            <span className={`nav-icon nav-group-chevron ${repoFoldersOpen ? "" : "is-closed"}`}>
+              <ChevronDown size={15} strokeWidth={1.5} />
+            </span>
+            <span className="nav-label">{t("side.repoFolders")}</span>
+            <span className="nav-count tabular">{repoDirs.length}</span>
+          </button>
+        )}
+        {!collapsed.includes("folders") && repoFoldersOpen && repoDirs.map(folderRow)}
       </div>
     ),
   };

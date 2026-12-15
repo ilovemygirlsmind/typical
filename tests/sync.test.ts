@@ -281,5 +281,12 @@ test("a repo list file gives a collection name and de-duplicated addresses", () 
   );
   assert.equal(list.collection, "Use & Modify");
   assert.deepEqual(list.urls, ["https://github.com/rsms/inter", "owner/font", "https://gitlab.com/velvetyne/Avara"]);
-  assert.deepEqual(parseRepoList("\n\n"), { collection: null, urls: [] });
+  assert.deepEqual(parseRepoList("\n\n"), { collection: null, tag: null, urls: [] });
+});
+
+test("a list can name a tag for its fonts", () => {
+  const list = parseRepoList("# collection: Use & Modify\n# tag: Libre picks\nowner/font\n");
+  assert.equal(list.collection, "Use & Modify");
+  assert.equal(list.tag, "Libre picks");
+  assert.equal(parseRepoList("owner/font\n").tag, null);
 });

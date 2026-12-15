@@ -90,6 +90,8 @@
  "repos.updatesFound_one": "{count} repository has a newer version",
  "repos.updatesFound_other": "{count} repositories have a newer version",
  "repos.upToDate": "Every repository is up to date",
+ "side.repoFolders": "From repos",
+ "side.repoFoldersHint": "Folders that belong to followed repositories",
  "repos.importList": "Import list",
  "repos.importTitle": "Choose a list of repositories",
  "repos.importFilter": "Text files",

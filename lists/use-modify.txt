@@ -1,6 +1,7 @@
 # Fonts from Use & Modify (usemodify.com), a selection of open-source typefaces curated by Raphaël Bastide.
 # In Typical: Repos → Import list → choose this file.
 # collection: Use & Modify
+# tag: Use & Modify
 #
 # Each address is followed by the font's name on the site. Check each font's licence before use.
 

@@ -933,5 +933,7 @@
   "repos.importProgress": "Following {done} of {total}",
   "repos.importDone": "List imported",
   "repos.importSummary": "{added} followed, {already} already followed, {failed} failed",
-  "repos.importFailed_other": "{count} repositories couldn't be followed"
+  "repos.importFailed_other": "{count} repositories couldn't be followed",
+  "side.repoFolders": "From repos",
+  "side.repoFoldersHint": "Folders that belong to followed repositories"
 }

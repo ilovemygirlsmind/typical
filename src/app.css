@@ -2332,6 +2332,15 @@ h2.detail-title.copy-name {
 .sidebar-collapsed .sidebar-chevron {
   transform: rotate(-90deg);
 }
+.nav-group-toggle {
+  text-align: left;
+}
+.nav-group-chevron {
+  transition: transform var(--t-quick) ease;
+}
+.nav-group-chevron.is-closed {
+  transform: rotate(-90deg);
+}
 .sidebar-heading-row {
   display: flex;
   align-items: center;

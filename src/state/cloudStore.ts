@@ -342,7 +342,7 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
 
   importList: async (text) => {
     if (get().importing) return;
-    const { collection, urls } = parseRepoList(text);
+    const { collection, tag, urls } = parseRepoList(text);
     if (urls.length === 0) {
       toast.error(t("repos.importEmpty"));
       return;
@@ -380,6 +380,20 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
       } catch {
         // the fonts are still there; only the grouping was skipped
       }
+    }
+    if (tag && families.size > 0) {
+      const tags = { ...useFontStore.getState().tags };
+      for (const family of families) {
+        const have = tags[family] ?? [];
+        if (have.includes(tag)) continue;
+        try {
+          await ipc.setTags(family, [...have, tag]);
+          tags[family] = [...have, tag];
+        } catch {
+          // the font is still there; only its tag was skipped
+        }
+      }
+      useFontStore.setState({ tags });
     }
     scheduleSync(0);
     const summary = t("repos.importSummary", { added, already, failed: failures.length });
