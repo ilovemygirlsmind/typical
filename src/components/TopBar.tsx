@@ -573,7 +573,14 @@ export function TopBar() {
   useLayoutEffect(() => {
     const el = barRef.current;
     if (!el || compact || !Number.isFinite(width)) return;
-    if (el.scrollWidth <= el.clientWidth + 1) return;
+    // scrollWidth alone misses controls that have only spilled into the bar's own right padding,
+    // so also check where the last control ends.
+    const last = el.lastElementChild;
+    const pad = parseFloat(getComputedStyle(el).paddingRight) || 0;
+    const spills =
+      el.scrollWidth > el.clientWidth + 1 ||
+      (last !== null && last.getBoundingClientRect().right > el.getBoundingClientRect().right - pad + 1);
+    if (!spills) return;
     setFit((f) =>
       stacked ? { ...f, stacked: Math.max(f.stacked, width + 1) } : { ...f, wide: Math.max(f.wide, width + 1) },
     );
