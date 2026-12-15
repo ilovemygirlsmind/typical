@@ -12,6 +12,12 @@ let busy = false;
 /** `manual` is true when the user pressed the button: then "nothing new" and errors are shown too. */
 export async function checkForUpdate(manual: boolean): Promise<void> {
   if (busy) return;
+  if (import.meta.env.DEV) {
+    // The dev build (pnpm tauri dev) must never offer an update: installing one replaces the
+    // installed app and relaunches that instead. Dev-only wording, so it is not translated.
+    if (manual) toast.info("The live version doesn't update itself");
+    return;
+  }
   busy = true;
   try {
     if (await ipc.portableDir().catch(() => null)) {
