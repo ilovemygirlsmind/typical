@@ -938,5 +938,7 @@
   "update.portable": "This is a portable copy. Replace it with the newer portable zip to update.",
   "menu.addAllToTag": "Tag all",
   "detail.fromRepo": "Repository",
-  "detail.fromRepoHint": "Show this repository in Repos"
+  "detail.fromRepoHint": "Show this repository in Repos",
+  "about.original": "ZFontManager, the original",
+  "about.typicalSource": "Typical source"
 }

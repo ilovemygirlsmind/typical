@@ -101,6 +101,8 @@
  "menu.addAllToTag": "Tag all",
  "detail.fromRepo": "Repository",
  "detail.fromRepoHint": "Show this repository in Repos",
+ "about.original": "ZFontManager, the original",
+ "about.typicalSource": "Typical source",
  "side.repoFolders": "From repos",
  "side.repoFoldersHint": "Folders that belong to followed repositories",
  "repos.importList": "Import list",

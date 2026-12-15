@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { motion } from "motion/react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight, Download, Globe, HardDrive, PencilRuler, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Globe, HardDrive, PencilRuler, RefreshCw } from "lucide-react";
 import { checkForUpdate } from "../lib/updater";
 import { useEffect, useState } from "react";
 import { spring, springSoft, staggerDelay } from "../design/springs";
@@ -38,15 +38,15 @@ const LINKS: { key: TKey; sub: string; url: string; icon: React.ReactNode }[] = 
     icon: <Globe size={16} strokeWidth={1.5} />,
   },
   {
-    key: "about.landing",
-    sub: "zsync.eu/zfontmanager",
-    url: "https://zsync.eu/zfontmanager/",
-    icon: <Download size={16} strokeWidth={1.5} />,
-  },
-  {
-    key: "about.source",
+    key: "about.original",
     sub: "github.com/TheHolyOneZ/ZFontManager",
     url: "https://github.com/TheHolyOneZ/ZFontManager",
+    icon: <GithubGlyph />,
+  },
+  {
+    key: "about.typicalSource",
+    sub: "github.com/ilovemygirlsmind/typical",
+    url: "https://github.com/ilovemygirlsmind/typical",
     icon: <GithubGlyph />,
   },
   {
