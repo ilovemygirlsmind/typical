@@ -4,7 +4,7 @@ Read this first when picking the project up in a new chat. `TYPICAL.md` explains
 
 ## What this is
 
-Typical is Sethy's font manager: a GPL-3.0 fork of [ZFontManager](https://github.com/TheHolyOneZ/ZFontManager) (Tauri 2: Rust backend in `src-tauri/`, React + TypeScript + Zustand frontend in `src/`). The repo is `ilovemygirlsmind/typical` (private), with upstream's full history underneath the fork's commits. It must stay GPL-3.0 if distributed.
+Typical is Sethy's font manager: a GPL-3.0 fork of [ZFontManager](https://github.com/TheHolyOneZ/ZFontManager) (Tauri 2: Rust backend in `src-tauri/`, React + TypeScript + Zustand frontend in `src/`). The repo is `ilovemygirlsmind/typical` (public), with upstream's full history underneath the fork's commits. It must stay GPL-3.0 if distributed.
 
 The fork adds three things:
 
@@ -53,7 +53,7 @@ Pushing to `main` runs `.github/workflows/workflowLatest_.yml`, which builds Win
 - Run for real on Windows 11 (a Windows 11 PC, 0.21.1 installer): first launch, Dropbox folder detection, sync folder at `Dropbox/Apps/Typical`, and Repos → Import list with `lists/use-modify.txt`. 91 of 93 repos imported (222 fonts in the "Use & Modify" collection), including the release-download path (3270).
 - Monoid and Recursive failed on Windows with "invalid path": their trees hold names Windows can't have (`*`, `:`). `checkout()` in `gitfonts.rs` now leaves such files out on Windows (sparse-checkout rules plus `core.protectNTFS=false` for that one command). Tested on Linux only (`live_checkout_leaves_out_unholdable_names`); not yet confirmed on Windows.
 - Added 2026-12-15, not yet seen running: list import can tag fonts (`# tag:`), and the sidebar tucks repo folders under one "From repos" row (closed by default; `Sidebar.tsx`). The row's look has not been checked on screen.
-- In-app updates (branch `updater`, not merged): Tauri updater plugin, `src/lib/updater.ts`, About → Check for updates, and a check 8 s after launch. CI stamps each build `major.minor.<run number>` (`scripts/ci-version.mjs`), signs it, and publishes a release with `latest.json` (`scripts/make-latest-json.mjs`). Needs the repo public and a `TAURI_SIGNING_PRIVATE_KEY` secret matching the pubkey in `tauri.conf.json`; builds fail without the secret. Never run end to end.
+- In-app updates (merged; first release v0.21.5, repo now public): Tauri updater plugin, `src/lib/updater.ts`, About → Check for updates, and a check 8 s after launch. CI stamps each build `major.minor.<run number>` (`scripts/ci-version.mjs`), signs it, and publishes a release with `latest.json` (`scripts/make-latest-json.mjs`). Needs the `TAURI_SIGNING_PRIVATE_KEY` secret matching the pubkey in `tauri.conf.json`; builds fail without it. Releases publish and `latest.json` is reachable; an actual in-app update has not been seen yet.
 - Web app builds; the Pages deploy fails because Pages isn't enabled on the repo (a private repo needs a paid plan, or make the repo public).
 - Use & Modify fonts without a repo: 47 downloaded to `Downloads\use-modify` on Sethy's PC, 12 from Google Fonts are in the sync folder's `fonts/`. What's left and why is in `lists/use-modify-download-status.md`.
 
@@ -67,7 +67,7 @@ Pushing to `main` runs `.github/workflows/workflowLatest_.yml`, which builds Win
 ### Known gaps
 
 - The fork's screens are English-only; the other nine locales carry English text for those keys.
-- The logo is still ZFontManager's Z.
+- The icon is a first pick ("T, full stop", source `src-tauri/icons/typical-icon.svg`; regenerate with `pnpm tauri icon` plus the three PNGs in `public/`). Sethy chose it "for now".
 - The web app uses `prompt()`/`confirm()` for naming a collection and confirming deletes.
 - Web sign-in needs a Dropbox app the user registers (App folder access; scopes `files.metadata.read`, `files.content.read`, `files.content.write`). The desktop sync folder should then be `Dropbox/Apps/<app name>`.
 - Removing a followed repo is passed on to other devices only if sync runs before the app quits.

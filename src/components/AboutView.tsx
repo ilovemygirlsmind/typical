@@ -84,7 +84,7 @@ export function AboutView() {
       <img className="about-icon" src="/icon-512.png" alt="" draggable={false} />
       <h1 className="about-name">
         <VariableProximity
-          label="ZFontManager"
+          label="Typical"
           fromFontVariationSettings="'wght' 600"
           toFontVariationSettings="'wght' 900"
           radius={120}
