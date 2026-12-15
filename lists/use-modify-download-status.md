@@ -3,7 +3,7 @@
 State of the fonts in `use-modify-no-repo.md` after the download passes on 2026-12-15
 (done through Chrome on Sethy's PC; files are in `Downloads\use-modify`).
 
-## Downloaded (55)
+## Downloaded (63)
 
 0xA000, A MONO, Aboensis, Aileron, Alte DIN 1451, Anka/Coder (regular, Condensed, Narrow), Aquis,
 C reduci, CATV 6X12 9, Centaury, ChicagoFLF, Computer Modern, Elvenes, Fibel (Nord, Süd),
@@ -14,7 +14,13 @@ Sinkin Sans, Space Notorious (Rounded), Struggle, TGL, Tribalium Neue, Vägra!,
 Verily Serif Mono, Wavy, Westernic, Xolonium.
 
 Added later the same day (clicked through in Chrome, or downloaded by Sethy): Ancial, APL333,
-Écrou, Grammatika, Lucette, Not Courier Sans, Vintage Propagandist, xxQueen.
+Écrou, Grammatika, Limousine, Lucette, Not Courier Sans, Vintage Propagandist, xxQueen.
+
+Found at another address after the site's own link failed:
+
+| Font | Where it came from |
+| --- | --- |
+| ProFont (TrueType) | tobiasjung.name: profontiix.zip and ProFontWinTweaked.zip |
 
 Notes:
 
@@ -42,18 +48,11 @@ Ranchers, Redaction, Tuffy, UniFraktur.
 | Font | Why |
 | --- | --- |
 | Ark-es Typeface | Fontesk's download button redirects to an Envato affiliate page, not a file |
-| Bluu | velvetyne.fr redirects every page to a strike notice (`/greve/`); try gitlab.com/velvetyne later |
 | Boris | `giuliaboggio.xyz/portfolio/Boris.zip` is a 404 and the site no longer lists Boris |
-| Fivo Sans Modern | Behance page's download links are goo.gl short links (service shut down) |
 | Glacier | `juhel-quentin.fr/CrypType` gives an error page; not on the site's home page |
-| Isobare, WonderType | clemencefontaine.fr didn't respond |
+| Isobare, WonderType | clemencefontaine.fr didn't respond (tried twice, hours apart); no other source found |
 | JRUG PUNK | Wayback Machine copy loads without the page or a font link |
-| Limousine | The OSP page's repository zip holds only a README and two images, no font files |
-| Luculent | eastfarthing.com didn't respond |
 | Moche | pepite-collectif.com moved to pepite.world; the page is gone (404) |
-| Pressuru | abstrkt.ru didn't respond |
-| Ume fonts | osdn.net (ex sourceforge.jp) never finished loading |
-| W droge, Work Avec | osp.kitchen never finished loading |
 
 Already known dead in `use-modify-no-repo.md`: FifteenTwenty, PropCourier Sans, Terminal Grotesque.
 Iosevka is left out on purpose.

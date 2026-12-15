@@ -56,7 +56,7 @@ Pushing to `main` runs `.github/workflows/workflowLatest_.yml`, which builds Win
 - Added 2026-12-15, not yet seen running: the detail panel shows a "Repository" line for fonts that came from a followed repo (click jumps to that repo's row in Repos and outlines it; `focusRepo` in `cloudStore.ts`), repos are re-checked every 4 hours while the app stays open (as well as once after launch), and a watched folder's menu has "Tag all".
 - In-app updates (merged; first release v0.21.5, repo now public): Tauri updater plugin, `src/lib/updater.ts`, About → Check for updates, and a check 8 s after launch. CI stamps each build `major.minor.<run number>` (`scripts/ci-version.mjs`), signs it, and publishes a release with `latest.json` (`scripts/make-latest-json.mjs`). Needs the `TAURI_SIGNING_PRIVATE_KEY` secret matching the pubkey in `tauri.conf.json`; builds fail without it. Confirmed on Windows: 0.21.5 updated itself to 0.21.7. The release publishes when Windows built even if macOS runners never turn up, so a release can lack a Mac build.
 - Web app builds; the Pages deploy fails because Pages isn't enabled on the repo (a private repo needs a paid plan, or make the repo public).
-- Use & Modify fonts without a repo: 55 downloaded and unpacked into the sync folder at `fonts/use-modify/` (ProFont came without a TTF and still needs one), 12 from Google Fonts are in `fonts/ofl/`. What's left and why is in `lists/use-modify-download-status.md`.
+- Use & Modify fonts without a repo: 63 downloaded and unpacked into the sync folder at `fonts/use-modify/`, 12 from Google Fonts are in `fonts/ofl/`. What's left and why is in `lists/use-modify-download-status.md`.
 
 ### Not yet tested for real
 
