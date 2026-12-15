@@ -17,7 +17,7 @@ import {
   Type,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "../design/primitives/Toast";
 import { spring } from "../design/springs";
 import { ipc, type RefList, type Repo } from "../lib/ipc";
@@ -163,6 +163,14 @@ export function ReposView() {
 function RepoCard({ repo }: { repo: Repo }) {
   const t = useT();
   const busy = useCloudStore((s) => s.busy.includes(repo.id));
+  const focused = useCloudStore((s) => s.focusRepo === repo.id);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    cardRef.current?.scrollIntoView({ block: "center" });
+    const timer = window.setTimeout(() => useCloudStore.setState({ focusRepo: null }), 2400);
+    return () => window.clearTimeout(timer);
+  }, [focused]);
   const toolsReady = useCloudStore((s) => s.toolsReady);
   const toolsSettingUp = useCloudStore((s) => s.toolsSettingUp);
   const updateRepo = useCloudStore((s) => s.updateRepo);
@@ -219,7 +227,7 @@ function RepoCard({ repo }: { repo: Repo }) {
         refs.commits.some(([sha]) => sha === repo.pin)));
 
   return (
-    <div className={`repo-card${busy ? " is-busy" : ""}`}>
+    <div ref={cardRef} className={`repo-card${busy ? " is-busy" : ""}${focused ? " is-focused" : ""}`}>
       <div className="repo-main">
         <div className="repo-title">
           <span className="repo-icon">

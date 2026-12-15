@@ -1002,5 +1002,7 @@
   "update.downloading": "Downloading the update",
   "update.failed": "Couldn't update",
   "update.portable": "This is a portable copy. Replace it with the newer portable zip to update.",
-  "menu.addAllToTag": "Tag all"
+  "menu.addAllToTag": "Tag all",
+  "detail.fromRepo": "Repository",
+  "detail.fromRepoHint": "Show this repository in Repos"
 }

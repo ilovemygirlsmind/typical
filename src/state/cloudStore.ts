@@ -40,6 +40,8 @@ interface CloudStore {
   importing: { done: number; total: number; current: string } | null;
   /** Addresses from the last list that couldn't be followed, with the reason. */
   importFailures: { url: string; reason: string }[];
+  /** A repo the Repos screen should scroll to and briefly mark; set when coming from a font. */
+  focusRepo: string | null;
 
   init: () => Promise<void>;
   configureSync: (dir: string | null, enabled: boolean) => Promise<void>;
@@ -252,6 +254,8 @@ async function foldTagCase(): Promise<void> {
   if (changed) useFontStore.setState({ tags });
 }
 
+const RECHECK_REPOS_MS = 4 * 60 * 60 * 1000;
+
 export const useCloudStore = create<CloudStore>((set, get) => ({
   info: null,
   status: "off",
@@ -266,6 +270,7 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
   toolsSettingUp: false,
   importing: null,
   importFailures: [],
+  focusRepo: null,
 
   init: async () => {
     if (started) return;
@@ -316,6 +321,10 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
     }
     // Look for new releases once a session, quietly, a little after launch.
     if (get().repos.some((r) => !r.local)) setTimeout(() => void get().checkAll(true), 15000);
+    // ...and again every few hours for as long as the app stays open.
+    setInterval(() => {
+      if (get().repos.some((r) => !r.local)) void get().checkAll(true);
+    }, RECHECK_REPOS_MS);
   },
 
   configureSync: async (dir, enabled) => {

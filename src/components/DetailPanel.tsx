@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from "motion/react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { AlertTriangle, Copy, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Copy, GitBranch, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
 import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
 import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
 import { ipc, type FontFace, type VariationAxis } from "../lib/ipc";
+import { inFolder } from "../lib/folders";
+import { repoName, useCloudStore } from "../state/cloudStore";
 import { previewText, styleGroups, type StyleGroup } from "../lib/familyState";
 import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
@@ -657,6 +659,12 @@ export function DetailPanel() {
     ? familiesFor(fonts, tags).get(selectedFamily) ?? null
     : null;
 
+  // The followed repo this family's files live under, if any.
+  const repos = useCloudStore((s) => s.repos);
+  const sourceRepo = family
+    ? repos.find((r) => family.faces.some((face) => inFolder(face.path, r.fontsDir))) ?? null
+    : null;
+
   const [styleId, setStyleId] = useState<string | null>(null);
   const [axisValues, setAxisValues] = useState<Record<string, number>>({});
 
@@ -973,6 +981,27 @@ export function DetailPanel() {
                     <span>{lead.path}</span>
                   </button>
                 </dd>
+                {sourceRepo && (
+                  <>
+                    <dt>{t("detail.fromRepo")}</dt>
+                    <dd className="detail-path">
+                      <button
+                        className="path-link detail-mono"
+                        onClick={() => {
+                          useCloudStore.setState({ focusRepo: sourceRepo.id });
+                          useFontStore.getState().setNav({ kind: "repos" });
+                        }}
+                        title={t("detail.fromRepoHint")}
+                      >
+                        <GitBranch size={11} strokeWidth={1.5} />
+                        <span>
+                          {repoName(sourceRepo)}
+                          {sourceRepo.refName ? ` · ${sourceRepo.refName}` : ""}
+                        </span>
+                      </button>
+                    </dd>
+                  </>
+                )}
                 {family.isVariable && lead.axes.length > 0 && (
                   <>
                     <dt>{t("detail.axes")}</dt>
