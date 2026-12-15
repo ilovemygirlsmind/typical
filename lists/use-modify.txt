@@ -106,3 +106,4 @@ https://github.com/FAlthausen/Vollkorn-Typeface          Vollkorn
 # --- Found while downloading the other-site fonts (the font's own site links to the repository)
 https://github.com/rainbowunicornstudio/healtheweb-typeface  Heal the web
 https://github.com/pygmalion-y/hibana                    Hibana
+https://github.com/authenticbusiness/authentic-sans     AUTHENTIC Sans
