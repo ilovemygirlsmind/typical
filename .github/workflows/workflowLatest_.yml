@@ -334,6 +334,9 @@ jobs:
   release:
     name: Publish release
     needs: [build-windows, build-macos-intel, build-macos-silicon, build-linux]
+    # GitHub's macOS runners are sometimes unavailable for a whole run. A release still goes
+    # out when Windows built; latest.json then lists only the platforms that did.
+    if: ${{ always() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-22.04
     permissions:
       contents: write
