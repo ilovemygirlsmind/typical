@@ -79,6 +79,7 @@ export function Titlebar() {
       <span className="titlebar-title" data-tauri-drag-region>
         Typical
       </span>
+      {import.meta.env.DEV && <span className="titlebar-live">live</span>}
     </div>
   );
 
