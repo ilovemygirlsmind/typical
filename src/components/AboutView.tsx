@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import { motion } from "motion/react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight, Download, Globe, HardDrive, PencilRuler } from "lucide-react";
+import { ArrowUpRight, Download, Globe, HardDrive, PencilRuler, RefreshCw } from "lucide-react";
+import { checkForUpdate } from "../lib/updater";
 import { useEffect, useState } from "react";
 import { spring, springSoft, staggerDelay } from "../design/springs";
 import { toast } from "../design/primitives/Toast";
@@ -103,6 +104,10 @@ export function AboutView() {
           {t("about.portable")}
         </button>
       )}
+      <button className="about-portable" onClick={() => void checkForUpdate(true)}>
+        <RefreshCw size={12} strokeWidth={1.75} />
+        {t("update.check")}
+      </button>
       <p className="about-desc">{t("about.desc")}</p>
 
       <div className="about-stack" aria-label={t("about.stackAria")}>

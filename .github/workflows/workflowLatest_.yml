@@ -12,6 +12,7 @@ on:
       - "package.json"
       - "pnpm-lock.yaml"
       - "vite.config.ts"
+      - "scripts/**"
       - "tsconfig.json"
       - ".github/workflows/workflowLatest_.yml"
 
@@ -69,8 +70,14 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Stamp this build's version
+        run: node scripts/ci-version.mjs
+
       - name: Build — NSIS + MSI
         run: pnpm tauri build --bundles nsis,msi --target x86_64-pc-windows-msvc
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
 
       - name: List bundle output
         if: always()
@@ -104,6 +111,7 @@ jobs:
           name: windows-x64
           path: |
             src-tauri/target/**/release/bundle/**/*.exe
+            src-tauri/target/**/release/bundle/**/*.sig
             src-tauri/target/**/release/bundle/**/*.msi
             portable/*.zip
           if-no-files-found: error
@@ -150,10 +158,15 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Stamp this build's version
+        run: node scripts/ci-version.mjs
+
       - name: Build — DMG (Intel x64, cross-compiled)
-        run: pnpm tauri build --bundles dmg --target x86_64-apple-darwin
+        run: pnpm tauri build --bundles app,dmg --target x86_64-apple-darwin
         env:
           APPLE_SIGNING_IDENTITY: "-"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       - name: List bundle output
@@ -168,7 +181,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macos-intel-x64
-          path: src-tauri/target/**/release/bundle/**/*.dmg
+          path: |
+            src-tauri/target/**/release/bundle/**/*.dmg
+            src-tauri/target/**/release/bundle/**/*.app.tar.gz
+            src-tauri/target/**/release/bundle/**/*.sig
           if-no-files-found: error
           retention-days: 30
 
@@ -210,10 +226,15 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Stamp this build's version
+        run: node scripts/ci-version.mjs
+
       - name: Build — DMG (Apple Silicon, native)
-        run: pnpm tauri build --bundles dmg
+        run: pnpm tauri build --bundles app,dmg
         env:
           APPLE_SIGNING_IDENTITY: "-"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       - name: List bundle output
@@ -228,7 +249,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macos-apple-silicon
-          path: src-tauri/target/**/release/bundle/**/*.dmg
+          path: |
+            src-tauri/target/**/release/bundle/**/*.dmg
+            src-tauri/target/**/release/bundle/**/*.app.tar.gz
+            src-tauri/target/**/release/bundle/**/*.sig
           if-no-files-found: error
           retention-days: 30
 
@@ -276,12 +300,18 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Stamp this build's version
+        run: node scripts/ci-version.mjs
+
       - name: Rust tests
         working-directory: src-tauri
         run: cargo test --locked
 
       - name: Build — AppImage + deb + rpm
         run: pnpm tauri build --bundles appimage,deb,rpm
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
 
       - name: List bundle output
         if: always()
@@ -295,13 +325,14 @@ jobs:
           name: linux-x64
           path: |
             src-tauri/target/**/release/bundle/**/*.AppImage
+            src-tauri/target/**/release/bundle/**/*.sig
             src-tauri/target/**/release/bundle/**/*.deb
             src-tauri/target/**/release/bundle/**/*.rpm
           if-no-files-found: error
           retention-days: 30
 
-  draft-release:
-    name: Draft release
+  release:
+    name: Publish release
     needs: [build-windows, build-macos-intel, build-macos-silicon, build-linux]
     runs-on: ubuntu-22.04
     permissions:
@@ -311,63 +342,35 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Read app version
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Work out this build's version
         id: meta
-        run: |
-          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building draft for v$VERSION"
-
-      - name: Refuse to touch an already-published release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          PUBLISHED=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq "[.[] | select(.tag_name==\"$TAG\" and .draft==false)] | length")
-          if [ "$PUBLISHED" != "0" ]; then
-            echo "::error::A published release $TAG already exists."
-            exit 1
-          fi
-
-      - name: Remove any previous draft for this tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          for ID in $(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.tag_name==\"$TAG\" and .draft==true) | .id"); do
-            echo "Deleting stale draft release $ID"
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$ID"
-          done
+        run: node scripts/ci-version.mjs
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
           path: dist
 
-      - name: Flatten installers into release/
+      - name: Collect installers and write latest.json
         run: |
-          mkdir -p release
-          find dist -type f \( \
-            -name '*.msi' -o \
-            -name '*.exe' -o \
-            -name '*.dmg' -o \
-            -name '*.AppImage' -o \
-            -name '*.deb' -o \
-            -name '*.rpm' -o \
-            -name '*-portable.zip' \
-          \) -exec cp {} release/ \;
+          node scripts/make-latest-json.mjs "${{ steps.meta.outputs.version }}" "$GITHUB_REPOSITORY" "${{ steps.meta.outputs.tag }}"
           echo "=== release/ ==="
           ls -lah release/
-          test -n "$(ls -A release)" || { echo "::error::No installers found"; exit 1; }
+          cat release/latest.json
 
-      - name: Create draft release
+      # Published, not a draft: the app's updater reads releases/latest/download/latest.json.
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: Typical ${{ steps.meta.outputs.tag }}
-          draft: true
+          draft: false
           prerelease: false
+          make_latest: "true"
           files: release/*

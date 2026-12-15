@@ -50,9 +50,10 @@ Pushing to `main` runs `.github/workflows/workflowLatest_.yml`, which builds Win
 ## State as of 2026-12-15
 
 - All four desktop builds pass.
-- Run for real on Windows 11 (Sethy's Foley PC, 0.21.1 installer): first launch, Dropbox folder detection, sync folder at `Dropbox/Apps/Typical`, and Repos → Import list with `lists/use-modify.txt`. 91 of 93 repos imported (222 fonts in the "Use & Modify" collection), including the release-download path (3270).
+- Run for real on Windows 11 (a Windows 11 PC, 0.21.1 installer): first launch, Dropbox folder detection, sync folder at `Dropbox/Apps/Typical`, and Repos → Import list with `lists/use-modify.txt`. 91 of 93 repos imported (222 fonts in the "Use & Modify" collection), including the release-download path (3270).
 - Monoid and Recursive failed on Windows with "invalid path": their trees hold names Windows can't have (`*`, `:`). `checkout()` in `gitfonts.rs` now leaves such files out on Windows (sparse-checkout rules plus `core.protectNTFS=false` for that one command). Tested on Linux only (`live_checkout_leaves_out_unholdable_names`); not yet confirmed on Windows.
 - Added 2026-12-15, not yet seen running: list import can tag fonts (`# tag:`), and the sidebar tucks repo folders under one "From repos" row (closed by default; `Sidebar.tsx`). The row's look has not been checked on screen.
+- In-app updates (branch `updater`, not merged): Tauri updater plugin, `src/lib/updater.ts`, About → Check for updates, and a check 8 s after launch. CI stamps each build `major.minor.<run number>` (`scripts/ci-version.mjs`), signs it, and publishes a release with `latest.json` (`scripts/make-latest-json.mjs`). Needs the repo public and a `TAURI_SIGNING_PRIVATE_KEY` secret matching the pubkey in `tauri.conf.json`; builds fail without the secret. Never run end to end.
 - Web app builds; the Pages deploy fails because Pages isn't enabled on the repo (a private repo needs a paid plan, or make the repo public).
 - Use & Modify fonts without a repo: 47 downloaded to `Downloads\use-modify` on Sethy's PC, 12 from Google Fonts are in the sync folder's `fonts/`. What's left and why is in `lists/use-modify-download-status.md`.
 

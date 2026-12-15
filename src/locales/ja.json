@@ -927,5 +927,13 @@
   "repos.importSummary": "{added} followed, {already} already followed, {failed} failed",
   "repos.importFailed_other": "{count} repositories couldn't be followed",
   "side.repoFolders": "From repos",
-  "side.repoFoldersHint": "Folders that belong to followed repositories"
+  "side.repoFoldersHint": "Folders that belong to followed repositories",
+  "update.check": "Check for updates",
+  "update.none": "Typical is up to date",
+  "update.available": "Typical {version} is available. Install it and restart now?",
+  "update.install": "Install",
+  "update.later": "Later",
+  "update.downloading": "Downloading the update",
+  "update.failed": "Couldn't update",
+  "update.portable": "This is a portable copy. Replace it with the newer portable zip to update."
 }

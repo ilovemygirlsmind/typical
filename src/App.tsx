@@ -16,6 +16,7 @@ import { TrashView } from "./components/TrashView";
 import { OnlineView } from "./components/OnlineView";
 import { ReposView } from "./components/ReposView";
 import { useCloudStore } from "./state/cloudStore";
+import { checkForUpdate } from "./lib/updater";
 import { AboutView } from "./components/AboutView";
 import { WaterfallView } from "./components/WaterfallView";
 import { CompareOverlay } from "./components/CompareOverlay";
@@ -199,6 +200,8 @@ export default function App() {
     void init().then(() => {
       if (!useFontStore.getState().startMinimized) void getCurrentWindow().show();
       void useCloudStore.getState().init();
+      // Look for a newer build once the window is up; quiet unless there is one.
+      window.setTimeout(() => void checkForUpdate(false), 8000);
     });
   }, [init]);
 
