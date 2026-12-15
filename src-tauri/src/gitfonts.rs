@@ -157,7 +157,13 @@ fn git_cmd(cwd: Option<&Path>) -> Command {
     cmd.env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_ASKPASS", "echo")
         .env("LC_ALL", "C")
-        .args(["-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=never", "-c", "advice.detachedHead=false"]);
+        // core.longpaths: some font repos nest files deeper than Windows' 260-character limit.
+        .args([
+            "-c", "core.hooksPath=/dev/null",
+            "-c", "protocol.file.allow=never",
+            "-c", "advice.detachedHead=false",
+            "-c", "core.longpaths=true",
+        ]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
