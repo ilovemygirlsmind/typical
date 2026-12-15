@@ -7,6 +7,7 @@ import {
   ChevronsUpDown,
   Columns2,
   Filter,
+  Group,
   GalleryVerticalEnd,
   LayoutGrid,
   List,
@@ -451,6 +452,25 @@ function ExpandStylesButton() {
   );
 }
 
+function GroupRelatedButton() {
+  const t = useT();
+  const on = useFontStore((s) => s.groupRelated);
+  const setGroupRelated = useFontStore((s) => s.setGroupRelated);
+  const label = t(on ? "top.ungroupRelated" : "top.groupRelated");
+  return (
+    <motion.button
+      className={`rescan-btn ${on ? "expand-on" : ""}`}
+      aria-label={label}
+      aria-pressed={on}
+      title={label}
+      onClick={() => setGroupRelated(!on)}
+      whileTap={{ scale: 0.94 }}
+    >
+      <Group size={14} strokeWidth={1.5} />
+    </motion.button>
+  );
+}
+
 function SelectAllButton() {
   const t = useT();
   const total = useFontStore((s) => s.visibleOrder.length);
@@ -642,6 +662,8 @@ export function TopBar() {
       <RescanButton />
 
       {listing && <SelectAllButton />}
+
+      {viewMode === "grid" && <GroupRelatedButton />}
 
       {viewMode === "grid" && <ExpandStylesButton />}
 

@@ -175,6 +175,8 @@ interface FontStore {
   sizeIndex: number;
   viewMode: ViewMode;
   expandStyles: boolean;
+  /** Tuck families named as offshoots of another ("X Mono" under "X") into one group. */
+  groupRelated: boolean;
   glyphSize: number;
   previewUppercase: boolean;
   sort: SortMode;
@@ -292,6 +294,7 @@ interface FontStore {
   setSizeIndex: (i: number) => void;
   setViewMode: (m: ViewMode) => void;
   setExpandStyles: (on: boolean) => void;
+  setGroupRelated: (on: boolean) => void;
   setGlyphSize: (px: number) => void;
   setPreviewUppercase: (on: boolean) => void;
   setSort: (s: SortMode) => void;
@@ -350,6 +353,7 @@ function persistPrefs(get: () => FontStore) {
       sizeIndex: s.sizeIndex,
       viewMode: s.viewMode,
       expandStyles: s.expandStyles,
+      groupRelated: s.groupRelated,
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
       sort: s.sort,
@@ -444,6 +448,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   sizeIndex: DEFAULT_SIZE_INDEX,
   viewMode: "grid",
   expandStyles: false,
+  groupRelated: true,
   glyphSize: GLYPH_SIZE_DEFAULT,
   previewUppercase: false,
   sort: "name",
@@ -481,6 +486,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
           ? (prefs.viewMode as ViewMode)
           : "grid",
         expandStyles: prefs.expandStyles === true,
+        groupRelated: prefs.groupRelated !== false,
         glyphSize:
           typeof prefs.glyphSize === "number"
             ? clampGlyphSize(prefs.glyphSize)
@@ -1746,6 +1752,10 @@ export const useFontStore = create<FontStore>((set, get) => ({
 
   setExpandStyles: (expandStyles) => {
     set({ expandStyles });
+    persistPrefs(get);
+  },
+  setGroupRelated: (groupRelated) => {
+    set({ groupRelated });
     persistPrefs(get);
   },
   setGlyphSize: (px) => {

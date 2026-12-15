@@ -940,5 +940,12 @@
   "detail.fromRepo": "Repository",
   "detail.fromRepoHint": "Show this repository in Repos",
   "about.original": "ZFontManager, the original",
-  "about.typicalSource": "Typical source"
+  "about.typicalSource": "Typical source",
+  "top.groupRelated": "Group related families",
+  "top.ungroupRelated": "Show related families separately",
+  "group.count_other": "{count} related families",
+  "group.show": "Show the families related to {name}",
+  "group.hide": "Hide the families related to {name}",
+  "group.activateAll": "Activate {name} and its related families",
+  "group.deactivateAll": "Deactivate {name} and its related families"
 }
