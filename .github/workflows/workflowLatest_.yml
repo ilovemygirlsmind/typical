@@ -1,4 +1,4 @@
-name: Build Typical (Windows + macOS + Linux)
+name: Build Typical
 
 on:
   workflow_dispatch:
@@ -120,6 +120,9 @@ jobs:
 
   build-macos-intel:
     name: macOS Intel x64 (cross-compiled)
+    # Built only when the workflow is started by hand (Actions -> Run workflow). A push builds
+    # Windows alone, so the in-app update isn't held up waiting for a Mac runner.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: macos-15
 
     steps:
@@ -191,6 +194,9 @@ jobs:
 
   build-macos-silicon:
     name: macOS Apple Silicon
+    # Built only when the workflow is started by hand (Actions -> Run workflow). A push builds
+    # Windows alone, so the in-app update isn't held up waiting for a Mac runner.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: macos-15
 
     steps:
@@ -259,6 +265,9 @@ jobs:
 
   build-linux:
     name: Linux x86_64
+    # Built only when the workflow is started by hand (Actions -> Run workflow). A push builds
+    # Windows alone, so the in-app update isn't held up waiting for a Mac runner.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-22.04
 
     steps:
@@ -334,8 +343,8 @@ jobs:
   release:
     name: Publish release
     needs: [build-windows, build-macos-intel, build-macos-silicon, build-linux]
-    # GitHub's macOS runners are sometimes unavailable for a whole run. A release still goes
-    # out when Windows built; latest.json then lists only the platforms that did.
+    # On a push only Windows is built (the others are skipped), so this runs as soon as it is
+    # done. latest.json lists only the platforms that were built.
     if: ${{ always() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-22.04
     permissions:
