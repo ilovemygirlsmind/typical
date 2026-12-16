@@ -9,7 +9,7 @@ import {
   Cloud,
   Columns2,
   Filter,
-  GalleryVerticalEnd,
+  StretchHorizontal,
   GitBranch,
   Group,
   LayoutGrid,
@@ -821,19 +821,19 @@ export function TopBar() {
           <motion.button
             key={mode}
             role="tab"
-            aria-label={t(mode === "grid" ? "palette.viewGrid" : mode === "list" ? "palette.viewList" : "palette.viewCards")}
-            title={t(mode === "grid" ? "palette.viewGrid" : mode === "list" ? "palette.viewList" : "palette.viewCards")}
+            aria-label={t(mode === "grid" ? "palette.viewCards" : mode === "list" ? "palette.viewList" : "palette.viewGrid")}
+            title={t(mode === "grid" ? "palette.viewCards" : mode === "list" ? "palette.viewList" : "palette.viewGrid")}
             aria-selected={viewMode === mode}
             className={`view-btn ${viewMode === mode ? "view-btn-active" : ""}`}
             onClick={() => setViewMode(mode)}
             whileTap={{ scale: 0.94 }}
           >
             {mode === "grid" ? (
-              <LayoutGrid size={15} strokeWidth={1.5} />
+              <StretchHorizontal size={15} strokeWidth={1.5} />
             ) : mode === "list" ? (
               <List size={15} strokeWidth={1.5} />
             ) : (
-              <GalleryVerticalEnd size={15} strokeWidth={1.5} />
+              <LayoutGrid size={15} strokeWidth={1.5} />
             )}
           </motion.button>
         ))}

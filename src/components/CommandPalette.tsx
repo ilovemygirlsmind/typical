@@ -7,12 +7,12 @@ import {
   Columns2,
   Command,
   FolderOpen,
-  GalleryVerticalEnd,
   History,
   Info,
   Keyboard,
   Languages,
   LayoutGrid,
+  StretchHorizontal,
   Library,
   List,
   Monitor,
@@ -144,8 +144,8 @@ export function CommandPalette() {
         ),
       {
         id: "view-grid",
-        label: t("palette.viewGrid"),
-        icon: <LayoutGrid size={14} strokeWidth={1.5} />,
+        label: t("palette.viewCards"),
+        icon: <StretchHorizontal size={14} strokeWidth={1.5} />,
         run: () => s.setViewMode("grid"),
       },
       {
@@ -183,8 +183,8 @@ export function CommandPalette() {
       },
       {
         id: "view-cards",
-        label: t("palette.viewCards"),
-        icon: <GalleryVerticalEnd size={14} strokeWidth={1.5} />,
+        label: t("palette.viewGrid"),
+        icon: <LayoutGrid size={14} strokeWidth={1.5} />,
         run: () => s.setViewMode("cards"),
       },
       ...(["dark", "light", "system"] as const).map(
