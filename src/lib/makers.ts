@@ -67,13 +67,20 @@ export function cleanMaker(raw: string | null | undefined): string | null {
   const alias = ALIASES[s.toLowerCase()];
   if (alias) return alias;
   s = s.replace(/^(?:©|\(c\)|copyright)\s*/i, "");
+  // Credit sentences: "Reproduced by Mario Arturo. Taken from the Dover book: …"
+  s = s.replace(/^(?:(?:originally\s+)?(?:designed|created|drawn|made|reproduced|digitized|digitised|font)\s+by|by)\s+/i, "");
+  s = s.split(/\.\s+(?=[A-Z])/)[0];
+  // "Tiro Typeworks for Adobe Systems Incorporated": the maker is the one doing the work.
+  s = s.replace(/\s+for\s+.+$/i, "");
   s = s.replace(/^https?:\/\/(?:www\.)?/i, "").replace(/\/.*$/, (m) => (s.includes(" ") ? m : ""));
   // "Daytona Mess (Anne-Dauphine Borione)": the part in brackets is a person behind the name.
   s = s.replace(/\s*\([^)]*\)\s*$/, "");
   // Several makers, or a credit line: the first name stands for the font.
   s = s.split(/\s*(?:,|;|\s+based on\s+|\s+and\s+|\s+&\s+)\s*/i)[0];
-  s = s.replace(/[,.\s]+(?:ltd|inc|llc|corp|corporation|gmbh|co)\.?$/i, "").trim();
-  if (!s) return null;
+  s = s.replace(/[,.\s]+(?:ltd|inc|incorporated|llc|corp|corporation|gmbh|co)\.?$/i, "").trim();
+  s = s.replace(/[\s.]+$/, "");
+  // Anything still long is a sentence, not a name: let the other sources answer.
+  if (!s || s.length > 40 || s.split(" ").length > 5) return null;
   return ALIASES[s.toLowerCase()] ?? s;
 }
 
@@ -150,6 +157,8 @@ export const formatManual = (name: string, url: string) =>
 export interface Maker {
   name: string;
   url: string | null;
+  /** Where the name came from; "repo" means it is only the repo account's name. */
+  from: "hand" | "file" | "known" | "repo";
 }
 
 export function makerOf(
@@ -159,15 +168,18 @@ export function makerOf(
 ): Maker | null {
   const hand = parseManual(manual);
   const fromFile = cleanMaker(family.foundry);
-  const name = hand?.name ?? fromFile ?? knownMaker(family.name) ?? repoOwner(repoUrl);
+  const known = knownMaker(family.name);
+  const owner = repoOwner(repoUrl);
+  const name = hand?.name ?? fromFile ?? known ?? owner;
   if (!name) return null;
+  const from = hand ? "hand" : fromFile ? "file" : known ? "known" : "repo";
   const ownerPage = repoUrl?.match(/^https?:\/\/[^/]+\/[^/]+/i)?.[0] ?? null;
   const url =
     hand?.url ??
     (hand ? null : fromFile ? siteUrl(family.makerUrl) : null) ??
     SITES[makerKey(name)] ??
     (!hand && !fromFile && !knownMaker(family.name) ? ownerPage : null);
-  return { name, url };
+  return { name, url, from };
 }
 
 /** The key a maker is filtered by: case and accents don't split one maker in two. */

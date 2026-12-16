@@ -42,6 +42,7 @@ const SORT_KEYS: Record<SortMode, TKey> = {
 const FORMAT_FILTERS = ["otf", "ttf", "woff", "woff2"] as const;
 
 const FEATURE_FILTERS = ["swsh", "salt", "dlig", "smcp", "onum", "frac"] as const;
+const MAKERS_SHOWN = 10;
 const SOURCE_FILTERS = ["all", "system", "user", "cloud", "repo", "local"] as const;
 /** Only offered while cloud sync is on: without it nothing is synced. */
 const SYNC_FILTERS: readonly string[] = ["cloud", "repo", "local"];
@@ -130,6 +131,10 @@ interface FilterOption {
   badge?: ReactNode;
   /** Shown after the label, like the cloud or OS mark on a font card. */
   mark?: ReactNode;
+  /** A number shown at the right edge, like how many fonts it finds. */
+  count?: number;
+  /** A row that changes the menu rather than filtering (e.g. "Show all"). */
+  more?: boolean;
   /** More words the filter search should find this option by. */
   keywords?: string;
   on: boolean;
@@ -168,13 +173,15 @@ function FilterMenu() {
   const makerOf = useMakerOf();
   // Every maker in the library, most fonts first; "no maker" last, so the gaps are findable.
   const makerOptions = useMemo(() => {
-    const byKey = new Map<string, { key: string; name: string; count: number }>();
+    const byKey = new Map<string, { key: string; name: string; count: number; repoOnly: boolean }>();
     for (const fam of familiesFor(fonts, tagMap).values()) {
       const m = makerOf(fam);
       const key = m ? makerKey(m.name) : "";
       const entry = byKey.get(key);
-      if (entry) entry.count++;
-      else byKey.set(key, { key, name: m?.name ?? "", count: 1 });
+      if (entry) {
+        entry.count++;
+        if (m && m.from !== "repo") entry.repoOnly = false;
+      } else byKey.set(key, { key, name: m?.name ?? "", count: 1, repoOnly: m?.from === "repo" });
     }
     return [...byKey.values()].sort(
       (a, b) => Number(a.key === "") - Number(b.key === "") || b.count - a.count || a.name.localeCompare(b.name),
@@ -260,13 +267,33 @@ function FilterMenu() {
     {
       id: "maker",
       heading: t("filter.madeBy"),
-      options: makerOptions.map(({ key, name, count }) => ({
-        id: `maker-${key || "none"}`,
-        label: key ? name : t("filter.noMaker"),
-        mark: <span className="filter-opt-count tabular">{count}</span>,
-        on: makerFilter.includes(key),
-        toggle: () => toggleMakerFilter(key),
-      })),
+      // The ten with most fonts, plus any in use; the rest behind "Show all" (search finds them all).
+      options: (() => {
+        const all = makerOptions.map(({ key, name, count, repoOnly }): FilterOption => ({
+          id: `maker-${key || "none"}`,
+          label: key ? name : t("filter.noMaker"),
+          count,
+          mark: repoOnly ? (
+            <span className="filter-opt-hint" title={t("filter.makerFromRepo")}>
+              <GitBranch size={11} strokeWidth={1.75} />
+            </span>
+          ) : undefined,
+          on: makerFilter.includes(key),
+          toggle: () => toggleMakerFilter(key),
+        }));
+        if (query.trim() || openGroups.includes("maker-all") || all.length <= MAKERS_SHOWN + 1) return all;
+        const shown = all.filter((o, i) => i < MAKERS_SHOWN || o.on);
+        return [
+          ...shown,
+          {
+            id: "maker-more",
+            label: t("filter.showAllMakers", { count: all.length }),
+            more: true,
+            on: false,
+            toggle: () => setOpenGroups((cur) => [...cur, "maker-all"]),
+          },
+        ];
+      })(),
     },
     {
       id: "feature",
@@ -411,15 +438,16 @@ function FilterMenu() {
                               aria-selected={o.on}
                               data-opt-index={at}
                               tabIndex={-1}
-                              className={`sort-item ${o.on ? "sort-active" : ""} ${at === active ? "is-active" : ""}`}
+                              className={`sort-item ${o.on ? "sort-active" : ""} ${o.more ? "filter-more" : ""} ${at === active ? "is-active" : ""}`}
                               onMouseMove={() => active !== at && setActive(at)}
                               onClick={o.toggle}
                             >
                               <span className="filter-opt-label">
                                 {o.badge && <span className="filter-opt-badge">{o.badge}</span>}
-                                <span>{o.label}</span>
+                                <span className="filter-opt-text">{o.label}</span>
                                 {o.mark}
                               </span>
+                              {o.count !== undefined && <span className="filter-opt-count tabular">{o.count}</span>}
                               {o.on && <Check size={13} strokeWidth={2} />}
                             </button>
                           </li>
@@ -486,15 +514,16 @@ function FilterMenu() {
                               aria-selected={o.on}
                               data-opt-index={at}
                               tabIndex={-1}
-                              className={`sort-item ${o.on ? "sort-active" : ""} ${at === active ? "is-active" : ""}`}
+                              className={`sort-item ${o.on ? "sort-active" : ""} ${o.more ? "filter-more" : ""} ${at === active ? "is-active" : ""}`}
                               onMouseMove={() => active !== at && setActive(at)}
                               onClick={o.toggle}
                             >
                               <span className="filter-opt-label">
                                 {o.badge && <span className="filter-opt-badge">{o.badge}</span>}
-                                <span>{o.label}</span>
+                                <span className="filter-opt-text">{o.label}</span>
                                 {o.mark}
                               </span>
+                              {o.count !== undefined && <span className="filter-opt-count tabular">{o.count}</span>}
                               {o.on && <Check size={13} strokeWidth={2} />}
                             </button>
                           </li>

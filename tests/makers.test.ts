@@ -15,6 +15,11 @@ test("makers from font files are tidied so one maker reads one way", () => {
   assert.equal(cleanMaker("ParaType Ltd"), "ParaType");
   assert.equal(cleanMaker("Hanken Design Co."), "Hanken Design");
   assert.equal(cleanMaker("  K-Type "), "K-Type");
+  assert.equal(cleanMaker("Tiro Typeworks for Adobe Systems Incorporated."), "Tiro Typeworks");
+  assert.equal(cleanMaker("Reproduced by Mario Arturo . Taken from the Dover book: Brushstroke"), "Mario Arturo");
+  assert.equal(cleanMaker("Designed by Rosalie Wagner"), "Rosalie Wagner");
+  assert.equal(cleanMaker("This font was made with love in a small studio by the sea at night"), null);
+  assert.equal(cleanMaker("Microsoft Corporation"), "Microsoft");
   assert.equal(cleanMaker(""), null);
   assert.equal(cleanMaker(null), null);
 });
@@ -34,15 +39,16 @@ test("repo owners stand in last, by name where known", () => {
 
 test("set by hand, then the file, then known, then the repo", () => {
   const fam = { name: "Bluu Next", foundry: null };
-  assert.deepEqual(makerOf(fam, undefined, "https://gitlab.com/velvetyne/bluu"), { name: "Velvetyne", url: "https://velvetyne.fr" });
+  assert.deepEqual(makerOf(fam, undefined, "https://gitlab.com/velvetyne/bluu"), { name: "Velvetyne", url: "https://velvetyne.fr", from: "repo" });
   assert.deepEqual(makerOf({ ...fam, foundry: "Jean-Baptiste Morizot", makerUrl: "www.jbmorizot.fr" }, undefined, "https://gitlab.com/velvetyne/bluu"), {
     name: "Jean-Baptiste Morizot",
     url: "https://www.jbmorizot.fr",
+    from: "file",
   });
-  assert.deepEqual(makerOf(fam, "Someone\nhttps://someone.example", null), { name: "Someone", url: "https://someone.example" });
+  assert.deepEqual(makerOf(fam, "Someone\nhttps://someone.example", null), { name: "Someone", url: "https://someone.example", from: "hand" });
   assert.equal(makerOf({ name: "Nobody", foundry: null }, undefined, null), null);
   // a repo owner with no known site links to their page on GitHub
-  assert.deepEqual(makerOf({ name: "X", foundry: null }, undefined, "https://github.com/someone/x"), { name: "someone", url: "https://github.com/someone" });
+  assert.deepEqual(makerOf({ name: "X", foundry: null }, undefined, "https://github.com/someone/x"), { name: "someone", url: "https://github.com/someone", from: "repo" });
 });
 
 test("web addresses are only taken when they are ones", () => {
