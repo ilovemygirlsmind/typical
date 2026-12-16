@@ -1057,5 +1057,20 @@
   "formatName.otf": "OpenType",
   "formatName.ttf": "TrueType",
   "formatName.woff": "WOFF",
-  "formatName.woff2": "WOFF2"
+  "formatName.woff2": "WOFF2",
+  "detail.madeBy": "Made by",
+  "filter.madeBy": "Made by",
+  "filter.noMaker": "Nobody named",
+  "maker.set": "Set maker…",
+  "maker.save": "Save",
+  "maker.cancel": "Cancel",
+  "maker.unknown": "Not named in the font",
+  "maker.namePlaceholder": "Foundry or designer",
+  "maker.showAll": "Show everything by {name}",
+  "maker.openSite": "Open {name}'s site",
+  "menu.tags": "Tags",
+  "card.openTag": "Show fonts tagged {tag}",
+  "formatName.variable": "Variable",
+  "toast.couldntSaveMaker": "Couldn't save the maker",
+  "filter.showLanguages": "Language support"
 }

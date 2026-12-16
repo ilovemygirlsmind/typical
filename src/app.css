@@ -641,6 +641,31 @@ html.is-col-resizing * {
   color: var(--text-secondary);
   transition: background var(--t-quick) ease, color var(--t-quick) ease;
 }
+.filter-heading-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.filter-heading-toggle:hover:not(:disabled) {
+  color: var(--text-secondary);
+}
+.filter-heading-toggle:disabled {
+  cursor: default;
+}
+.filter-heading-chevron {
+  flex-shrink: 0;
+  transition: transform var(--t-quick) ease;
+}
+.filter-heading-chevron.is-open {
+  transform: rotate(90deg);
+}
+.filter-opt-count {
+  font-size: var(--fs-11);
+  color: var(--text-tertiary);
+}
 /* A filter option drawn like what it finds: a format badge before, a mark after. */
 .filter-opt-label {
   display: inline-flex;
@@ -1190,6 +1215,17 @@ html.is-col-resizing * {
 }
 button.collection-chip:hover {
   background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+/* Tags: the same chip, quieter and round, so they don't read as collections. */
+.collection-chip.tag-chip {
+  border-radius: 999px;
+  color: var(--text-secondary);
+  border-color: var(--line-strong);
+  background: transparent;
+}
+button.collection-chip.tag-chip:hover {
+  color: var(--text-primary);
+  background: var(--e2);
 }
 .collection-chip-more {
   flex-shrink: 0;
@@ -6104,4 +6140,68 @@ h2.detail-title.copy-name {
 .repos-failure-why {
   color: var(--text-tertiary);
   overflow-wrap: anywhere;
+}
+
+/* "Made by" in the detail panel (DetailPanel MakerRow). */
+.maker-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.maker-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.maker-unknown {
+  color: var(--text-tertiary);
+}
+.maker-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-xs);
+  color: var(--text-tertiary);
+}
+.maker-icon:hover {
+  color: var(--text-primary);
+  background: var(--e2);
+}
+.maker-edit {
+  display: grid;
+  gap: 6px;
+}
+.maker-input {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line-strong);
+  background: var(--field-bg);
+  color: var(--text-primary);
+  font-size: var(--fs-12);
+}
+.maker-edit-actions {
+  display: flex;
+}
+.maker-btn {
+  padding: 4px 12px;
+  font-size: var(--fs-12);
+  border: 1px solid var(--line-strong);
+  color: var(--text-secondary);
+  background: var(--field-bg);
+}
+.maker-btn:hover {
+  color: var(--text-primary);
+}
+.maker-edit-actions .maker-btn:first-child {
+  border-radius: var(--r-xs) 0 0 var(--r-xs);
+}
+.maker-edit-actions .maker-btn + .maker-btn {
+  margin-left: -1px;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
 }

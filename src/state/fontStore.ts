@@ -22,6 +22,7 @@ import {
 import { matchAffinityFonts, type AffinityEvent } from "../lib/affinity";
 import { familyActivation, isWebFormat, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
 import { folderGroups, inFolder } from "../lib/folders";
+import { makerKey } from "../lib/makers";
 import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
 import { setQuickMotion } from "../design/springs";
@@ -95,6 +96,7 @@ export interface Family {
   tags: string[];
   totalSize: number;
   foundry: string | null;
+  makerUrl: string | null;
   classification: Classification;
   scripts: string[];
   features: string[];
@@ -111,6 +113,12 @@ interface FontStore {
   sessionActivated: string[];
   lastImported: string[];
   notes: Record<string, string>;
+  /** Makers set by hand, by family. */
+  makers: Record<string, string>;
+  /** Selected makers in the filter menu ("Made by"). */
+  makerFilter: string[];
+  /** The family whose maker field should open for editing (from "Set maker…"). */
+  editMakerFor: string | null;
   covers: Record<string, string>;
   trash: TrashEntry[];
   panelWidth: number;
@@ -230,6 +238,9 @@ interface FontStore {
   toggleFavorite: (family: string) => Promise<void>;
   setFavorites: (families: string[], favorite: boolean) => Promise<void>;
   setFamilyNote: (family: string, note: string) => Promise<void>;
+  setFamilyMaker: (family: string, maker: string) => Promise<void>;
+  toggleMakerFilter: (maker: string) => void;
+  setEditMakerFor: (family: string | null) => void;
   setFamiliesActiveBulk: (families: string[], active: boolean) => Promise<void>;
   setFontPathsActive: (paths: string[], active: boolean) => Promise<void>;
   applyFamilyInApp: (family: string, app: AdobeApp) => Promise<void>;
@@ -392,6 +403,9 @@ export const useFontStore = create<FontStore>((set, get) => ({
   sessionActivated: [],
   lastImported: [],
   notes: {},
+  makers: {},
+  makerFilter: [],
+  editMakerFor: null,
   covers: {},
   trash: [],
   panelWidth: 348,
@@ -631,16 +645,17 @@ export const useFontStore = create<FontStore>((set, get) => ({
   rescan: async () => {
     set({ phase: "scanning" });
     try {
-      const [fonts, tags, collections, favorites, notes, covers, trash] = await Promise.all([
+      const [fonts, tags, collections, favorites, notes, makers, covers, trash] = await Promise.all([
         ipc.scanFonts(),
         ipc.getTags(),
         ipc.getCollections(),
         ipc.getFavorites(),
         ipc.getNotes(),
+        ipc.getMakers(),
         ipc.getCovers(),
         ipc.listTrash(),
       ]);
-      set({ fonts, tags, collections, favorites, notes, covers, trash, phase: "ready" });
+      set({ fonts, tags, collections, favorites, notes, makers, covers, trash, phase: "ready" });
       const names = new Set(fonts.map((f) => f.family));
       const keptImported = get().lastImported.filter((n) => names.has(n));
       if (get().charFilter) set({ charMatches: null, charSearching: false });
@@ -1235,6 +1250,27 @@ export const useFontStore = create<FontStore>((set, get) => ({
       toast.error(t("toast.couldntUpdateFavorites"), String(e));
     }
   },
+
+  setFamilyMaker: async (family, maker) => {
+    const prev = get().makers;
+    const next = { ...prev };
+    if (maker.trim()) next[family] = maker.trim();
+    else delete next[family];
+    set({ makers: next });
+    try {
+      await ipc.setMaker(family, maker);
+    } catch (e) {
+      set({ makers: prev });
+      toast.error(t("toast.couldntSaveMaker"), String(e));
+    }
+  },
+
+  toggleMakerFilter: (maker) => {
+    const cur = get().makerFilter;
+    set({ makerFilter: cur.includes(maker) ? cur.filter((m) => m !== maker) : [...cur, maker] });
+  },
+
+  setEditMakerFor: (editMakerFor) => set({ editMakerFor }),
 
   setFamilyNote: async (family, note) => {
     const prev = get().notes;
@@ -1859,6 +1895,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
       sourceFilter: "all",
       variableOnly: false,
       toggleableOnly: false,
+      makerFilter: [],
     });
     get().setCharFilter("");
   },
@@ -1973,6 +2010,7 @@ export function computeFamilies(
         tags: tags[f.family] ?? [],
         totalSize: 0,
         foundry: null,
+        makerUrl: null,
         classification: "unknown",
         scripts: [],
         features: [],
@@ -1984,6 +2022,7 @@ export function computeFamilies(
     if (!fam.formats.includes(f.format)) fam.formats.push(f.format);
     fam.isVariable ||= f.isVariable;
     fam.foundry ??= f.foundry;
+    fam.makerUrl ??= f.makerUrl ?? null;
 
     if (fam.classification === "unknown") fam.classification = f.classification;
     for (const s of f.scripts ?? []) {
@@ -2020,6 +2059,9 @@ export function selectVisibleFamilies(s: {
   formatFilter: FontFormat[];
   featureFilter: string[];
   sourceFilter: SourceFilter;
+  makerFilter?: string[];
+  /** Who made a family, for the "Made by" filter. */
+  makerOf?: (f: Family) => { name: string } | null;
   /** Where a font file lives, for the cloud, repo and local filters. */
   cloudMatch?: (path: string) => "cloud" | "repo" | null;
   charFilter: string;
@@ -2038,8 +2080,13 @@ export function selectVisibleFamilies(s: {
   if (s.scriptFilter.length > 0) {
     out = out.filter((f) => s.scriptFilter.every((sc) => f.scripts.includes(sc)));
   }
-  if (s.formatFilter.length > 0) {
-    out = out.filter((f) => f.formats.some((fmt) => s.formatFilter.includes(fmt as FontFormat)));
+  // Variable sits with the file formats in the filter menu, so it widens the choice like they
+  // do: OTF and Variable shows OpenType fonts and variable fonts.
+  if (s.formatFilter.length > 0 || s.variableOnly) {
+    out = out.filter(
+      (f) =>
+        (s.variableOnly && f.isVariable) || f.formats.some((fmt) => s.formatFilter.includes(fmt as FontFormat)),
+    );
   }
   if (s.featureFilter.length > 0) {
     out = out.filter((f) => s.featureFilter.every((tag) => f.features.includes(tag)));
@@ -2049,6 +2096,14 @@ export function selectVisibleFamilies(s: {
   }
   if (s.sourceFilter === "user") {
     out = out.filter((f) => f.faces.some((fc) => fc.source !== "system"));
+  }
+  if (s.makerFilter && s.makerFilter.length > 0 && s.makerOf) {
+    const wanted = new Set(s.makerFilter);
+    const of = s.makerOf;
+    out = out.filter((f) => {
+      const m = of(f);
+      return wanted.has(m ? makerKey(m.name) : "");
+    });
   }
   if (s.sourceFilter === "cloud" || s.sourceFilter === "repo" || s.sourceFilter === "local") {
     const match = s.cloudMatch ?? (() => null);
@@ -2062,9 +2117,6 @@ export function selectVisibleFamilies(s: {
   if (s.charFilter) {
     const hits = s.charMatches;
     out = hits === null ? [] : out.filter((f) => hits.includes(f.name));
-  }
-  if (s.variableOnly) {
-    out = out.filter((f) => f.isVariable);
   }
   if (s.toggleableOnly) {
     out = out.filter((f) => f.deactivatable);

@@ -480,6 +480,24 @@ fn set_note(store: State<Store>, family: String, note: String) -> Result<(), Str
 }
 
 #[tauri::command]
+fn get_makers(store: State<Store>) -> Result<HashMap<String, String>, String> {
+    let state = store.0.lock().map_err(|e| e.to_string())?;
+    Ok(state.makers.clone())
+}
+
+#[tauri::command]
+fn set_maker(store: State<Store>, family: String, maker: String) -> Result<(), String> {
+    let mut state = store.0.lock().map_err(|e| e.to_string())?;
+    let maker = maker.trim();
+    if maker.is_empty() {
+        state.makers.remove(&family);
+    } else {
+        state.makers.insert(family, maker.to_string());
+    }
+    store::save(&state)
+}
+
+#[tauri::command]
 fn get_covers(store: State<Store>) -> Result<HashMap<String, String>, String> {
     let state = store.0.lock().map_err(|e| e.to_string())?;
     Ok(covers::all(&state))
@@ -1459,6 +1477,8 @@ pub fn run() {
             remove_cover,
             set_favorite,
             get_notes,
+            get_makers,
+            set_maker,
             set_note,
             play_sound,
             get_charset,

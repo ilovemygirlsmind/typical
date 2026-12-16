@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from "motion/react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { AlertTriangle, Copy, GitBranch, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Copy, GitBranch, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, Pencil, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
+import { formatManual, makerKey, parseManual } from "../lib/makers";
+import { useMakerOf } from "./useMakers";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
 import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
-import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
+import { familiesFor, conflictsFor, activeConflictsFor, useFontStore, type Family, GLYPH_SIZE_DEFAULT, GLYPH_SIZE_MAX, GLYPH_SIZE_MIN } from "../state/fontStore";
 import { ipc, type FontFace, type VariationAxis } from "../lib/ipc";
 import { inFolder } from "../lib/folders";
 import { repoName, useCloudStore } from "../state/cloudStore";
@@ -550,6 +552,108 @@ function TagEditor({ family, tags }: { family: string; tags: string[] }) {
   );
 }
 
+/** "Made by": who made the family (see makers.ts), a link to their site, a click to show
+ *  everything they made, and a pencil to set or correct it by hand. */
+function MakerRow({ family }: { family: Family }) {
+  const t = useT();
+  const makerOf = useMakerOf();
+  const maker = makerOf(family);
+  const manual = parseManual(useFontStore((s) => s.makers[family.name]));
+  const setFamilyMaker = useFontStore((s) => s.setFamilyMaker);
+  const editFor = useFontStore((s) => s.editMakerFor);
+  const setEditMakerFor = useFontStore((s) => s.setEditMakerFor);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const start = useCallback(() => {
+    setName(manual?.name ?? maker?.name ?? "");
+    setUrl(manual?.url ?? maker?.url ?? "");
+    setEditing(true);
+  }, [manual, maker]);
+
+  useEffect(() => {
+    if (editFor !== family.name) return;
+    setEditMakerFor(null);
+    start();
+  }, [editFor, family.name, setEditMakerFor, start]);
+  useEffect(() => {
+    if (editing) nameRef.current?.focus();
+  }, [editing]);
+  useEffect(() => setEditing(false), [family.name]);
+
+  const save = () => {
+    setEditing(false);
+    const unchanged = name.trim() === (maker?.name ?? "") && (url.trim() || null) === (maker?.url ?? null);
+    if (!unchanged || manual) void setFamilyMaker(family.name, formatManual(name, url));
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") save();
+    if (e.key === "Escape") setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <>
+        <dt>{t("detail.madeBy")}</dt>
+        <dd className="maker-edit">
+          <input
+            ref={nameRef}
+            className="maker-input"
+            value={name}
+            placeholder={t("maker.namePlaceholder")}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={onKey}
+          />
+          <input
+            className="maker-input detail-mono"
+            value={url}
+            placeholder="https://"
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={onKey}
+          />
+          <span className="maker-edit-actions">
+            <button className="maker-btn" onClick={save}>{t("maker.save")}</button>
+            <button className="maker-btn" onClick={() => setEditing(false)}>{t("maker.cancel")}</button>
+          </span>
+        </dd>
+      </>
+    );
+  }
+  return (
+    <>
+      <dt>{t("detail.madeBy")}</dt>
+      <dd className="maker-row">
+        {maker ? (
+          <button
+            className="path-link maker-name"
+            title={t("maker.showAll", { name: maker.name })}
+            onClick={() => useFontStore.setState({ makerFilter: [makerKey(maker.name)], nav: { kind: "library" } })}
+          >
+            {maker.name}
+          </button>
+        ) : (
+          <span className="maker-unknown">{t("maker.unknown")}</span>
+        )}
+        {maker?.url && (
+          <button
+            className="maker-icon"
+            title={maker.url}
+            aria-label={t("maker.openSite", { name: maker.name })}
+            onClick={() => void openUrl(maker.url as string).catch(() => {})}
+          >
+            <ExternalLink size={12} strokeWidth={1.5} />
+          </button>
+        )}
+        <button className="maker-icon" title={t("maker.set")} aria-label={t("maker.set")} onClick={start}>
+          <Pencil size={12} strokeWidth={1.5} />
+        </button>
+      </dd>
+    </>
+  );
+}
+
 function ConflictFileCard({ path }: { path: string }) {
   const t = useT();
   const fonts = useFontStore((s) => s.fonts);
@@ -953,12 +1057,7 @@ export function DetailPanel() {
                 )}
                 <dt>{t("detail.fileSize")}</dt>
                 <dd className="tabular">{formatBytes(family.totalSize)}</dd>
-                {family.foundry && (
-                  <>
-                    <dt>{t("detail.foundry")}</dt>
-                    <dd>{family.foundry}</dd>
-                  </>
-                )}
+                <MakerRow family={family} />
                 {lead.postscriptName && (
                   <>
                     <dt>{t("detail.postscript")}</dt>

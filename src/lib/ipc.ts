@@ -21,6 +21,7 @@ export interface FontFace {
   style: string;
   postscriptName: string | null;
   foundry: string | null;
+  makerUrl?: string | null;
   license: string | null;
   licenseUrl: string | null;
   format: FontFormat;
@@ -289,6 +290,8 @@ export const ipc = {
   getFavorites: () => invoke<string[]>("get_favorites"),
   getNotes: () => invoke<Record<string, string>>("get_notes"),
   setNote: (family: string, note: string) => invoke<void>("set_note", { family, note }),
+  getMakers: () => invoke<Record<string, string>>("get_makers"),
+  setMaker: (family: string, maker: string) => invoke<void>("set_maker", { family, maker }),
   setFavorite: (family: string, favorite: boolean) =>
     invoke<void>("set_favorite", { family, favorite }),
   getCharset: (path: string, faceIndex: number) =>

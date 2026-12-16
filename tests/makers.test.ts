@@ -1,0 +1,63 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cleanMaker, formatManual, knownMaker, makerKey, makerOf, parseManual, repoOwner, siteUrl } from "../src/lib/makers.ts";
+
+test("makers from font files are tidied so one maker reads one way", () => {
+  assert.equal(cleanMaker("VTF"), "Velvetyne");
+  assert.equal(cleanMaker("Peter Wioegel"), "Peter Wiegel");
+  assert.equal(cleanMaker("studio muchogusto"), "Studio Mucho Gusto");
+  assert.equal(cleanMaker("Daytona Mess (Anne-Dauphine Borione)"), "Daytona Mess");
+  assert.equal(cleanMaker("Pablo Impallari, Brenda Gallo"), "Pablo Impallari");
+  assert.equal(
+    cleanMaker("j. 'mach' wust, based on a font by Peter Wiegel, original typeface by Carl Albert Fahrenwaldt 1901"),
+    "j. 'mach' wust",
+  );
+  assert.equal(cleanMaker("ParaType Ltd"), "ParaType");
+  assert.equal(cleanMaker("Hanken Design Co."), "Hanken Design");
+  assert.equal(cleanMaker("  K-Type "), "K-Type");
+  assert.equal(cleanMaker(""), null);
+  assert.equal(cleanMaker(null), null);
+});
+
+test("families whose files name nobody can still be known", () => {
+  assert.equal(knownMaker("0xA000-Dots-Mono"), "Øyvind Kolås");
+  assert.equal(knownMaker("CMU Serif"), "Andrey V. Panov");
+  assert.equal(knownMaker("Kikuta Thin"), "Erwan Le Rétif");
+  assert.equal(knownMaker("Arial"), null);
+});
+
+test("repo owners stand in last, by name where known", () => {
+  assert.equal(repoOwner("https://gitlab.com/velvetyne/bluu"), "Velvetyne");
+  assert.equal(repoOwner("https://github.com/someone/font"), "someone");
+  assert.equal(repoOwner("C:\\work\\font"), null);
+});
+
+test("set by hand, then the file, then known, then the repo", () => {
+  const fam = { name: "Bluu Next", foundry: null };
+  assert.deepEqual(makerOf(fam, undefined, "https://gitlab.com/velvetyne/bluu"), { name: "Velvetyne", url: "https://velvetyne.fr" });
+  assert.deepEqual(makerOf({ ...fam, foundry: "Jean-Baptiste Morizot", makerUrl: "www.jbmorizot.fr" }, undefined, "https://gitlab.com/velvetyne/bluu"), {
+    name: "Jean-Baptiste Morizot",
+    url: "https://www.jbmorizot.fr",
+  });
+  assert.deepEqual(makerOf(fam, "Someone\nhttps://someone.example", null), { name: "Someone", url: "https://someone.example" });
+  assert.equal(makerOf({ name: "Nobody", foundry: null }, undefined, null), null);
+  // a repo owner with no known site links to their page on GitHub
+  assert.deepEqual(makerOf({ name: "X", foundry: null }, undefined, "https://github.com/someone/x"), { name: "someone", url: "https://github.com/someone" });
+});
+
+test("web addresses are only taken when they are ones", () => {
+  assert.equal(siteUrl("http://velvetyne.fr"), "http://velvetyne.fr");
+  assert.equal(siteUrl("www.k-type.com"), "https://www.k-type.com");
+  assert.equal(siteUrl("Copyright 2020"), null);
+  assert.equal(siteUrl("mailto:a@b.c"), null);
+});
+
+test("a hand-set maker keeps its site on a second line", () => {
+  assert.equal(formatManual(" Le 75 ", ""), "Le 75");
+  assert.deepEqual(parseManual(formatManual("Le 75", "https://typotheque.le75.be")), { name: "Le 75", url: "https://typotheque.le75.be" });
+  assert.equal(parseManual(""), null);
+});
+
+test("filter keys ignore case and accents", () => {
+  assert.equal(makerKey("Erwan Le Rétif"), makerKey("erwan le retif"));
+});

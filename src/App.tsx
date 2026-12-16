@@ -7,6 +7,7 @@ import { DetailPanel } from "./components/DetailPanel";
 import { ResizeGrips } from "./components/ResizeGrips";
 import { Titlebar } from "./components/Titlebar";
 import { useCloudMatcher } from "./components/CloudMark";
+import { useMakerOf } from "./components/useMakers";
 import { DropZone } from "./components/DropZone";
 import { FontGrid } from "./components/FontGrid";
 import { CardView } from "./components/CardView";
@@ -138,6 +139,8 @@ function MainContent() {
   const featureFilter = useFontStore((s) => s.featureFilter);
   const sourceFilter = useFontStore((s) => s.sourceFilter);
   const cloudMatch = useCloudMatcher();
+  const makerFilter = useFontStore((s) => s.makerFilter);
+  const makerOf = useMakerOf();
   const charFilter = useFontStore((s) => s.charFilter);
   const charMatches = useFontStore((s) => s.charMatches);
   const sort = useFontStore((s) => s.sort);
@@ -146,10 +149,10 @@ function MainContent() {
     () =>
       selectVisibleFamilies({
         fonts, tags, collections, favorites, sessionActivated, lastImported, notes, search,
-        classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, cloudMatch, charFilter, charMatches,
-        variableOnly, toggleableOnly, nav, sort,
+        classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, cloudMatch, makerFilter, makerOf,
+        charFilter, charMatches, variableOnly, toggleableOnly, nav, sort,
       }),
-    [fonts, tags, collections, favorites, sessionActivated, lastImported, notes, search, classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, cloudMatch, charFilter, charMatches, variableOnly, toggleableOnly, nav, sort],
+    [fonts, tags, collections, favorites, sessionActivated, lastImported, notes, search, classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, cloudMatch, makerFilter, makerOf, charFilter, charMatches, variableOnly, toggleableOnly, nav, sort],
   );
 
   useEffect(() => {
@@ -172,6 +175,7 @@ function MainContent() {
           formatFilter.length > 0 ||
           featureFilter.length > 0 ||
           sourceFilter !== "all" ||
+          makerFilter.length > 0 ||
           charFilter.length > 0 ||
           variableOnly ||
           toggleableOnly

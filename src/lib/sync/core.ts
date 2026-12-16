@@ -18,6 +18,8 @@ export interface Curation {
   collections: Record<string, string[]>;
   favorites: string[];
   notes: Record<string, string>;
+  /** Who made a family, where set by hand. */
+  makers: Record<string, string>;
   repos: Record<string, RepoSpec>;
 }
 
@@ -45,6 +47,7 @@ export const emptyCuration = (): Curation => ({
   collections: {},
   favorites: [],
   notes: {},
+  makers: {},
   repos: {},
 });
 
@@ -60,6 +63,9 @@ export function flatten(c: Curation): Flat {
   for (const family of c.favorites) flat[key("f", family)] = "1";
   for (const [family, note] of Object.entries(c.notes)) {
     if (note.trim()) flat[key("n", family)] = note;
+  }
+  for (const [family, maker] of Object.entries(c.makers ?? {})) {
+    if (maker.trim()) flat[key("w", family)] = maker;
   }
   for (const [url, spec] of Object.entries(c.repos ?? {})) {
     flat[key("r", url)] = JSON.stringify({
@@ -98,6 +104,9 @@ export function inflate(entries: Record<string, Entry>): Curation {
         break;
       case "n":
         c.notes[parts[1]] = v;
+        break;
+      case "w":
+        c.makers[parts[1]] = v;
         break;
       case "r":
         try {

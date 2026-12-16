@@ -102,6 +102,7 @@ function localCuration(base: Flat | null): Curation {
     collections: s.collections,
     favorites: s.favorites,
     notes: s.notes,
+    makers: s.makers,
     repos,
   };
 }
@@ -123,11 +124,13 @@ async function applyMerged(local: Curation, merged: Curation) {
   for (const [name, members] of plan.collections) await ipc.setCollection(name, members);
   for (const [family, on] of plan.favorites) await ipc.setFavorite(family, on);
   for (const [family, note] of plan.notes) await ipc.setNote(family, note);
+  for (const [family, maker] of plan.makers) await ipc.setMaker(family, maker);
   useFontStore.setState({
     tags: merged.tags,
     collections: merged.collections,
     favorites: merged.favorites,
     notes: merged.notes,
+    makers: merged.makers,
   });
 
   const repos = useCloudStore.getState().repos;
@@ -296,7 +299,8 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
         s.tags !== prev.tags ||
         s.collections !== prev.collections ||
         s.favorites !== prev.favorites ||
-        s.notes !== prev.notes
+        s.notes !== prev.notes ||
+        s.makers !== prev.makers
       ) {
         scheduleSync();
       }

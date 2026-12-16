@@ -9,6 +9,7 @@ export interface CurationPlan {
   deletedCollections: string[];
   favorites: [family: string, on: boolean][];
   notes: [family: string, note: string][];
+  makers: [family: string, maker: string][];
   addRepos: RepoSpec[];
   changeRepos: RepoSpec[];
   removeRepos: string[];
@@ -27,6 +28,7 @@ export function planChanges(from: Curation, to: Curation): CurationPlan {
     deletedCollections: [],
     favorites: [],
     notes: [],
+    makers: [],
     addRepos: [],
     changeRepos: [],
     removeRepos: [],
@@ -49,6 +51,11 @@ export function planChanges(from: Curation, to: Curation): CurationPlan {
   for (const family of new Set([...Object.keys(from.notes), ...Object.keys(to.notes)])) {
     if ((from.notes[family] ?? "") !== (to.notes[family] ?? "")) {
       plan.notes.push([family, to.notes[family] ?? ""]);
+    }
+  }
+  for (const family of new Set([...Object.keys(from.makers ?? {}), ...Object.keys(to.makers ?? {})])) {
+    if ((from.makers?.[family] ?? "") !== (to.makers?.[family] ?? "")) {
+      plan.makers.push([family, to.makers?.[family] ?? ""]);
     }
   }
   for (const [url, spec] of Object.entries(to.repos)) {

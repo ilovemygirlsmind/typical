@@ -3,6 +3,7 @@ import {
   ArrowUpDown,
   Check,
   CheckCheck,
+  ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
   Cloud,
@@ -20,9 +21,11 @@ import {
   Type,
   X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { springSnappy, springSoft } from "../design/springs";
-import { SIZES, useFontStore, type SortMode } from "../state/fontStore";
+import { familiesFor, SIZES, useFontStore, type SortMode } from "../state/fontStore";
+import { makerKey } from "../lib/makers";
+import { useMakerOf } from "./useMakers";
 import { useCloudStore } from "../state/cloudStore";
 import type { Classification, FontFormat } from "../lib/ipc";
 import { useLocalePref, useT, type TKey } from "../lib/i18n";
@@ -136,6 +139,8 @@ interface FilterOption {
 interface FilterGroup {
   id: string;
   heading: string;
+  /** Folded away at the bottom until opened (or searched, or in use). */
+  collapsible?: boolean;
   options: FilterOption[];
 }
 
@@ -156,11 +161,31 @@ function FilterMenu() {
   const sourceFilter = useFontStore((s) => s.sourceFilter);
   const setSourceFilter = useFontStore((s) => s.setSourceFilter);
   const syncOn = useCloudStore((s) => Boolean(s.info?.enabled));
+  const makerFilter = useFontStore((s) => s.makerFilter);
+  const toggleMakerFilter = useFontStore((s) => s.toggleMakerFilter);
+  const fonts = useFontStore((s) => s.fonts);
+  const tagMap = useFontStore((s) => s.tags);
+  const makerOf = useMakerOf();
+  // Every maker in the library, most fonts first; "no maker" last, so the gaps are findable.
+  const makerOptions = useMemo(() => {
+    const byKey = new Map<string, { key: string; name: string; count: number }>();
+    for (const fam of familiesFor(fonts, tagMap).values()) {
+      const m = makerOf(fam);
+      const key = m ? makerKey(m.name) : "";
+      const entry = byKey.get(key);
+      if (entry) entry.count++;
+      else byKey.set(key, { key, name: m?.name ?? "", count: 1 });
+    }
+    return [...byKey.values()].sort(
+      (a, b) => Number(a.key === "") - Number(b.key === "") || b.count - a.count || a.name.localeCompare(b.name),
+    );
+  }, [fonts, tagMap, makerOf]);
   const charFilter = useFontStore((s) => s.charFilter);
   const charSearching = useFontStore((s) => s.charSearching);
   const setCharFilter = useFontStore((s) => s.setCharFilter);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [active, setActive] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -173,7 +198,8 @@ function FilterMenu() {
     (sourceFilter !== "all" ? 1 : 0) +
     (charFilter ? 1 : 0) +
     (variableOnly ? 1 : 0) +
-    (toggleableOnly ? 1 : 0);
+    (toggleableOnly ? 1 : 0) +
+    makerFilter.length;
 
   useEffect(() => {
     if (!open) return;
@@ -213,16 +239,6 @@ function FilterMenu() {
       })),
     },
     {
-      id: "script",
-      heading: t("filter.languageSupport"),
-      options: SCRIPT_FILTERS.map((sc) => ({
-        id: `script-${sc}`,
-        label: t(`script.${sc}`),
-        on: scriptFilter.includes(sc),
-        toggle: () => toggleScriptFilter(sc),
-      })),
-    },
-    {
       id: "format",
       heading: t("filter.fileFormat"),
       options: FORMAT_FILTERS.map((fmt) => ({
@@ -232,6 +248,24 @@ function FilterMenu() {
         badge: <span className={`badge badge-${fmt}`}>{fmt.toUpperCase()}</span>,
         on: formatFilter.includes(fmt),
         toggle: () => toggleFormat(fmt as FontFormat),
+      })).concat({
+        id: "variable",
+        label: t("formatName.variable"),
+        keywords: t("filter.variableOnly"),
+        badge: <span className="badge badge-variable">VAR</span>,
+        on: variableOnly,
+        toggle: () => setVariableOnly(!variableOnly),
+      }),
+    },
+    {
+      id: "maker",
+      heading: t("filter.madeBy"),
+      options: makerOptions.map(({ key, name, count }) => ({
+        id: `maker-${key || "none"}`,
+        label: key ? name : t("filter.noMaker"),
+        mark: <span className="filter-opt-count tabular">{count}</span>,
+        on: makerFilter.includes(key),
+        toggle: () => toggleMakerFilter(key),
       })),
     },
     {
@@ -249,19 +283,23 @@ function FilterMenu() {
       heading: "",
       options: [
         {
-          id: "variable",
-          label: t("filter.variableOnly"),
-          badge: <span className="badge badge-variable">VAR</span>,
-          on: variableOnly,
-          toggle: () => setVariableOnly(!variableOnly),
-        },
-        {
           id: "toggleable",
           label: t("filter.toggleableOnly"),
           on: toggleableOnly,
           toggle: () => setToggleableOnly(!toggleableOnly),
         },
       ],
+    },
+    {
+      id: "script",
+      heading: t("filter.languageSupport"),
+      collapsible: true,
+      options: SCRIPT_FILTERS.map((sc) => ({
+        id: `script-${sc}`,
+        label: t(`script.${sc}`),
+        on: scriptFilter.includes(sc),
+        toggle: () => toggleScriptFilter(sc),
+      })),
     },
   ];
 
@@ -275,7 +313,12 @@ function FilterMenu() {
         }))
         .filter((g) => g.options.length > 0)
     : groups;
-  const flat = visible.flatMap((g) => g.options);
+  const shown = visible.map((g) =>
+    g.collapsible && !needle && !openGroups.includes(g.id) && !g.options.some((o) => o.on) ? { ...g, options: [], folded: true } : { ...g, folded: false },
+  );
+  const head = shown.filter((g) => !g.collapsible);
+  const tail = shown.filter((g) => g.collapsible);
+  const flat = [...head, ...tail].flatMap((g) => g.options);
   const showChar = !needle || matches(t("filter.containsChar"));
 
   useEffect(() => {
@@ -353,7 +396,7 @@ function FilterMenu() {
                 )}
               </div>
               <ul id="filter-options" ref={listRef} className="filter-list" role="listbox" aria-multiselectable>
-                {visible.map((g, gi) => (
+                {head.map((g, gi) => (
                   <li key={g.id} role="none" className="filter-group">
                     {gi > 0 && <div className="sort-sep" role="none" />}
                     {g.heading && <div className="filter-heading">{g.heading}</div>}
@@ -418,6 +461,48 @@ function FilterMenu() {
                     </div>
                   </li>
                 )}
+                {tail.map((g) => (
+                  <li key={g.id} role="none" className="filter-group">
+                    <div className="sort-sep" role="none" />
+                    <button
+                      className="filter-heading filter-heading-toggle"
+                      aria-expanded={!g.folded}
+                      disabled={Boolean(needle)}
+                      onClick={() =>
+                        setOpenGroups((cur) => (cur.includes(g.id) ? cur.filter((x) => x !== g.id) : [...cur, g.id]))
+                      }
+                    >
+                      <ChevronRight size={12} strokeWidth={2} className={`filter-heading-chevron ${g.folded ? "" : "is-open"}`} />
+                      {g.heading}
+                    </button>
+                    <ul role="group" aria-label={g.heading || undefined}>
+                      {g.options.map((o) => {
+                        const at = index++;
+                        return (
+                          <li key={o.id}>
+                            <button
+                              id={`filter-opt-${o.id}`}
+                              role="option"
+                              aria-selected={o.on}
+                              data-opt-index={at}
+                              tabIndex={-1}
+                              className={`sort-item ${o.on ? "sort-active" : ""} ${at === active ? "is-active" : ""}`}
+                              onMouseMove={() => active !== at && setActive(at)}
+                              onClick={o.toggle}
+                            >
+                              <span className="filter-opt-label">
+                                {o.badge && <span className="filter-opt-badge">{o.badge}</span>}
+                                <span>{o.label}</span>
+                                {o.mark}
+                              </span>
+                              {o.on && <Check size={13} strokeWidth={2} />}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                ))}
                 {visible.length === 0 && !showChar && (
                   <li role="none" className="filter-empty">
                     {t("filter.noMatch", { query: query.trim() })}

@@ -51,6 +51,9 @@ pub struct FontFace {
     pub style: String,
     pub postscript_name: Option<String>,
     pub foundry: Option<String>,
+    /// The maker's website, from the font's vendor URL (or designer URL).
+    #[serde(default)]
+    pub maker_url: Option<String>,
     pub license: Option<String>,
     pub license_url: Option<String>,
     pub format: FontFormat,

@@ -365,6 +365,29 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
       action: () => useFontStore.setState({ pendingCollectionFor: { families: [family.name], name: "" } }),
     },
     { kind: "separator" },
+    { kind: "heading", label: t("menu.tags") },
+    ...[...allTags(s.tags).keys()].map(
+      (tag): MenuItem => ({
+        kind: "check",
+        label: tag,
+        checked: (s.tags[family.name] ?? []).includes(tag),
+        action: () => void s.applyTagToFamilies(tag, [family.name]),
+      }),
+    ),
+    {
+      label: t("menu.newTag"),
+      icon: <Plus size={14} strokeWidth={1.5} />,
+      action: () => s.setBulkTagFor([family.name]),
+    },
+    { kind: "separator" },
+    {
+      label: t("maker.set"),
+      icon: <PenTool size={14} strokeWidth={1.5} />,
+      action: () => {
+        s.select(family.name);
+        s.setEditMakerFor(family.name);
+      },
+    },
     {
       label: t(s.covers[family.name] ? "cover.change" : "cover.set"),
       icon: <ImagePlus size={14} strokeWidth={1.5} />,

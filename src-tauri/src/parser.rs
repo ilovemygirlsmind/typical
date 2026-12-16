@@ -161,6 +161,8 @@ fn parse_face(
     let postscript_name = name_string(&face, ttf_parser::name_id::POST_SCRIPT_NAME);
     let foundry = name_string(&face, ttf_parser::name_id::MANUFACTURER)
         .or_else(|| name_string(&face, ttf_parser::name_id::DESIGNER));
+    let maker_url = name_string(&face, ttf_parser::name_id::VENDOR_URL)
+        .or_else(|| name_string(&face, ttf_parser::name_id::DESIGNER_URL));
     let license = name_string(&face, ttf_parser::name_id::LICENSE);
     let license_url = name_string(&face, ttf_parser::name_id::LICENSE_URL);
 
@@ -188,6 +190,7 @@ fn parse_face(
         style,
         postscript_name,
         foundry,
+        maker_url,
         license,
         license_url,
         format,
@@ -260,6 +263,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
             style: "Regular".to_string(),
             postscript_name: None,
             foundry: None,
+            maker_url: None,
             license: None,
             license_url: None,
             format,

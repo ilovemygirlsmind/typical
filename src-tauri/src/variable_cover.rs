@@ -193,6 +193,7 @@ mod tests {
             style: String::new(),
             postscript_name: None,
             foundry: None,
+            maker_url: None,
             license: None,
             license_url: None,
             format: FontFormat::Ttf,

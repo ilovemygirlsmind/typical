@@ -22,6 +22,8 @@ pub struct AppState {
     pub auto_activate_imports: bool,
 
     pub notes: HashMap<String, String>,
+    /// Who made a family, set by hand ("Set maker…"); synced like notes.
+    pub makers: HashMap<String, String>,
 
     pub prefs: serde_json::Value,
 

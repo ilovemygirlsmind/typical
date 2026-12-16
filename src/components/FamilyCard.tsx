@@ -225,6 +225,29 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
           </motion.button>
         )}
         <span className="card-spacer" />
+        {family.tags.length > 0 && (
+          <span className="card-collections card-tags">
+            {family.tags.slice(0, 2).map((tag) => (
+              <button
+                key={tag}
+                className="collection-chip tag-chip"
+                title={tag}
+                aria-label={t("card.openTag", { tag })}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setNav({ kind: "tag", tag });
+                }}
+              >
+                {tag}
+              </button>
+            ))}
+            {family.tags.length > 2 && (
+              <span className="collection-chip tag-chip collection-chip-more" title={family.tags.slice(2).join(", ")}>
+                +{family.tags.length - 2}
+              </span>
+            )}
+          </span>
+        )}
         {inCollections.length > 0 && (
           <span className="card-collections">
             {inCollections.slice(0, 2).map((name) => (
