@@ -17,11 +17,20 @@ const ALIASES: Record<string, string> = {
   "open source publishing": "OSP",
   "osp (open source publishing)": "OSP",
   "erwan le retif": "Erwan Le Rétif",
+  fonderiz: "Fond de riz",
+  "fond de riz": "Fond de riz",
+  klotter: "Klotter Supply",
+  "klotter supply": "Klotter Supply",
+  pepite: "Pépite",
+  "pépite": "Pépite",
+  "esa le 75": "Le 75",
+  "le75": "Le 75",
 };
 
 /** Repo owners (as in their web address) and who they are. */
 const OWNERS: Record<string, string> = {
   velvetyne: "Velvetyne",
+  osp: "OSP",
   googlefonts: "Google Fonts",
   "adobe-fonts": "Adobe",
   theleagueof: "The League of Moveable Type",
@@ -94,7 +103,7 @@ export function knownMaker(family: string): string | null {
 
 /** The owner of a GitHub or GitLab repo, by name where known. */
 export function repoOwner(url: string | null | undefined): string | null {
-  const m = url?.match(/^https?:\/\/(?:www\.)?(?:github|gitlab|codeberg)\.(?:com|org)\/([^/]+)/i);
+  const m = url?.match(/^https?:\/\/(?:www\.)?(?:[\w-]+\.)*?(?:github|gitlab|codeberg)(?:\.[\w-]+)+\/([^/]+)/i);
   if (!m) return null;
   return OWNERS[m[1].toLowerCase()] ?? m[1];
 }
@@ -106,9 +115,12 @@ const SITES: Record<string, string> = {
   "le 75": "https://typotheque.le75.be",
   "erwan le retif": "https://erwanleretif.xyz/typotheque",
   "fonderie.download": "https://fonderie.download",
-  "peter wiegel": "http://www.peter-wiegel.de",
   "studio mucho gusto": "https://studiomuchogusto.ch/typefoundry",
   "giulia boggio": "https://giuliaboggio.xyz",
+  "klotter supply": "https://klotter.supply/typefaces",
+  "fond de riz": "https://fonderiz.fr",
+  pepite: "https://www.typo.pepite.world/fonderie/",
+  "peter wiegel": "https://www.peter-wiegel.de",
   "øyvind kolas": "http://pippin.gimp.org/0xA000/",
   "oyvind kolas": "http://pippin.gimp.org/0xA000/",
   harrisson: "https://notcomic.harrisson.be",

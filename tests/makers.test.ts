@@ -75,5 +75,12 @@ test("a font filed under fonts/foundries/<Maker>/ is made by that maker", () => 
   assert.equal(foundryFolderMaker(["C:\\Other\\x.ttf"], cloud), null);
   assert.equal(foundryFolderMaker([path], null), null);
   const m = makerOf({ name: "Fibel Nord", foundry: "Peter Wioegel", makerUrl: null }, undefined, null, "Peter Wiegel");
-  assert.deepEqual(m, { name: "Peter Wiegel", url: "http://www.peter-wiegel.de", from: "folder" });
+  assert.deepEqual(m, { name: "Peter Wiegel", url: "https://www.peter-wiegel.de", from: "folder" });
+});
+
+test("repo owners on self-hosted GitLab and the new foundries", () => {
+  assert.equal(repoOwner("https://gitlab.constantvzw.org/osp/foundry.alfphabet"), "OSP");
+  assert.equal(repoOwner("https://gitlab.com/velvetyne/basteleur"), "Velvetyne");
+  assert.equal(cleanMaker("Fonderiz"), "Fond de riz");
+  assert.equal(siteUrl(null), null);
 });
