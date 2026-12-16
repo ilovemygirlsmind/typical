@@ -8,6 +8,8 @@ import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
 import { openTagChipMenu } from "./TagColorPicker";
+import { useMakerOf } from "./useMakers";
+import { makerKey } from "../lib/makers";
 import { tagColor } from "../lib/tagColors";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
 import { buildFamilyMenu } from "../lib/menus";
@@ -157,6 +159,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const collections = useFontStore((s) => s.collections);
   const setNav = useFontStore((s) => s.setNav);
   const tagColors = useFontStore((s) => s.tagColors);
+  const maker = useMakerOf()(family);
   const inCollections = useMemo(
     () =>
       Object.keys(collections)
@@ -284,6 +287,19 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
               </span>
             )}
           </span>
+        )}
+        {maker && (
+          <button
+            className="card-maker"
+            title={t("card.openMaker", { name: maker.name })}
+            aria-label={t("card.openMaker", { name: maker.name })}
+            onClick={(e) => {
+              e.stopPropagation();
+              setNav({ kind: "maker", key: makerKey(maker.name), name: maker.name });
+            }}
+          >
+            {maker.name}
+          </button>
         )}
         {hasActiveConflict ? (
           <span

@@ -1132,5 +1132,6 @@
   "tagColour.auto": "Use automatic colour",
   "side.makers": "Makers",
   "side.allMakers": "Show all {count}",
-  "side.fewerMakers": "Show fewer"
+  "side.fewerMakers": "Show fewer",
+  "card.openMaker": "Show everything by {name}"
 }

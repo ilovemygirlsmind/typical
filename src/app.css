@@ -6392,3 +6392,25 @@ h2.detail-title.copy-name {
   border-color: transparent;
   width: 100%;
 }
+
+/* The maker on a font card: quiet text between the collection badges and the star. Opens the
+   maker's list in the sidebar. */
+.card-maker {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 150px;
+  margin-left: 4px;
+  cursor: pointer;
+  padding: 1px 2px;
+  border-radius: var(--r-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-11);
+  line-height: 18px;
+  color: var(--text-tertiary);
+  transition: color var(--t-quick) ease;
+}
+.card-maker:hover {
+  color: var(--text-primary);
+}
