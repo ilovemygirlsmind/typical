@@ -77,10 +77,10 @@ const sameFolder = (a: string, b: string) =>
   a.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() === b.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
 /** The same cloud as on font cards, for the sidebar rows whose fonts reach every computer. */
-function SyncedMark({ label }: { label: string }) {
+function SyncedMark({ label, repo = false }: { label: string; repo?: boolean }) {
   return (
     <span className="cloud-mark" title={label} aria-label={label} role="img">
-      <Cloud size={12} strokeWidth={2} />
+      {repo ? <GitBranch size={12} strokeWidth={2} /> : <Cloud size={12} strokeWidth={2} />}
     </span>
   );
 }
@@ -617,7 +617,7 @@ export function Sidebar() {
             {cloudDir ? (
               <span className="nav-label nav-label-marked">
                 <span className="nav-label-text">{t("side.repoFolders")}</span>
-                <SyncedMark label={t("cloud.reposHint")} />
+                <SyncedMark repo label={t("cloud.reposHint")} />
               </span>
             ) : (
               <span className="nav-label">{t("side.repoFolders")}</span>
