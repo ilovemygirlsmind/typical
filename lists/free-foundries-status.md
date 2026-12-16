@@ -1,6 +1,6 @@
 # Free foundries: what came in and what didn't (2026-12-16)
 
-Import `lists/free-foundries.txt` once (Repos → Import list) to follow the repositories and make one collection per foundry. Downloads were filed in the cloud library under `fonts/foundries/<Maker>/<font>/` (fonts plus licence/readme files; web fonts and sources left out), and Made by reads the folder name.
+Import `lists/free-foundries.txt` (Repos → Import list) to follow the repositories. Fonts are grouped by maker in the sidebar's Makers list (the per-foundry collections were removed on 2026-12-16). Downloads were filed in the cloud library under `fonts/foundries/<Maker>/<font>/` (fonts plus licence/readme files; web fonts and sources left out), and Made by reads the folder name.
 
 ## Downloaded
 
