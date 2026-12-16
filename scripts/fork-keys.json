@@ -175,5 +175,13 @@
  "card.openTag": "Show fonts tagged {tag}",
  "formatName.variable": "Variable",
  "toast.couldntSaveMaker": "Couldn't save the maker",
- "filter.showLanguages": "Language support"
+ "filter.showLanguages": "Language support",
+ "cloud.remove": "Remove from cloud library",
+ "cloud.removeCount_one": "Remove {count} family from cloud library",
+ "cloud.removeCount_other": "Remove {count} families from cloud library",
+ "cloud.removed_one": "Removed {count} file from your cloud library",
+ "cloud.removed_other": "Removed {count} files from your cloud library",
+ "cloud.removedSub": "It's in Typical's Trash, and goes from your other computers when Dropbox catches up",
+ "detail.cloudCopiesTitle": "Copies in your cloud library",
+ "detail.cloudCopiesBody": "Your cloud library holds its own copy of these styles for your other computers. Here, this computer's copy is the one in use."
 }

@@ -3,6 +3,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { AlertTriangle, Copy, GitBranch, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, Pencil, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
 import { formatManual, makerKey, parseManual } from "../lib/makers";
 import { useMakerOf } from "./useMakers";
+import { useCloudMatcher } from "./CloudMark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
@@ -666,6 +667,7 @@ function ConflictFileCard({ path }: { path: string }) {
   const canToggle = !isSystem && faces.some((f) => f.deactivatable);
   const styles = [...new Set(faces.map((f) => f.style))].join(", ");
   const isVariable = faces.some((f) => f.isVariable);
+  const inCloud = useCloudMatcher()(path) === "cloud";
   const sourceLabel =
     rep?.source === "system"
       ? t("detail.systemFont")
@@ -701,7 +703,8 @@ function ConflictFileCard({ path }: { path: string }) {
                 {t(isVariable ? "detail.variableFile" : "detail.staticFile")}
               </span>
             )}
-            {sourceLabel && <span className="conflict-badge-src">{sourceLabel}</span>}
+            {inCloud && <span className="conflict-badge-src conflict-badge-cloud">{t("cloud.libraryName")}</span>}
+            {sourceLabel && !inCloud && <span className="conflict-badge-src">{sourceLabel}</span>}
           </span>
         )}
       </div>
@@ -825,6 +828,10 @@ export function DetailPanel() {
   const conflicts = family ? conflictsFor(fonts).get(family.name) ?? [] : [];
   const liveConflict = family ? (activeConflictsFor(fonts).get(family.name) ?? []).length > 0 : false;
   const onlyFormats = conflicts.length > 0 && conflicts.every((c) => c.formats);
+  const cloudMatch = useCloudMatcher();
+  const localCount = (paths: string[]) => paths.filter((p) => cloudMatch(p) !== "cloud").length;
+  const onlyCloudCopies =
+    !onlyFormats && conflicts.length > 0 && conflicts.every((c) => c.formats || localCount(c.paths) <= 1);
 
   const variation =
     lead && lead.isVariable && Object.keys(axisValues).length > 0
@@ -1155,17 +1162,35 @@ export function DetailPanel() {
               >
                 <div className="conflict-title">
                   {liveConflict ? <AlertTriangle size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
-                  {t(liveConflict ? "detail.conflictTitle" : onlyFormats ? "detail.formatsTitle" : "detail.duplicateTitle")}
+                  {t(
+                    liveConflict
+                      ? "detail.conflictTitle"
+                      : onlyFormats
+                        ? "detail.formatsTitle"
+                        : onlyCloudCopies
+                          ? "detail.cloudCopiesTitle"
+                          : "detail.duplicateTitle",
+                  )}
                 </div>
                 <p className="conflict-sub">
-                  {t(liveConflict ? "detail.conflictBody" : onlyFormats ? "detail.formatsBody" : "detail.duplicateBody")}
+                  {t(
+                    liveConflict
+                      ? "detail.conflictBody"
+                      : onlyFormats
+                        ? "detail.formatsBody"
+                        : onlyCloudCopies
+                          ? "detail.cloudCopiesBody"
+                          : "detail.duplicateBody",
+                  )}
                 </p>
                 {conflicts.map((c) => (
                   <div key={c.key} className="conflict-group">
                     <span className="conflict-key detail-mono">{c.key}</span>
-                    {c.paths.map((p) => (
-                      <ConflictFileCard key={p} path={p} />
-                    ))}
+                    {[...c.paths]
+                      .sort((a, b) => Number(cloudMatch(a) === "cloud") - Number(cloudMatch(b) === "cloud"))
+                      .map((p) => (
+                        <ConflictFileCard key={p} path={p} />
+                      ))}
                   </div>
                 ))}
               </motion.section>

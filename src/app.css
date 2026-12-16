@@ -3387,6 +3387,10 @@ h2.detail-title.copy-name {
   border: 1px solid var(--line-strong);
   color: var(--text-secondary);
 }
+.conflict-badge-src.conflict-badge-cloud {
+  color: #4ea2f5;
+  border-color: color-mix(in srgb, #4ea2f5 45%, transparent);
+}
 /* Which copy is the variable one, in the "variable and static" section. */
 .conflict-badge-src.conflict-badge-variable {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);

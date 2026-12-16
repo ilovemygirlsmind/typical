@@ -2,6 +2,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   Cloud,
+  CloudOff,
   Columns2,
   Copy,
   Plus,
@@ -24,7 +25,7 @@ import {
 import type { MenuItem } from "../design/primitives/ContextMenu";
 import { toast } from "../design/primitives/Toast";
 import { allTags, familiesFor, useFontStore, type Family } from "../state/fontStore";
-import { ipc } from "./ipc";
+import { ipc, type FontFace } from "./ipc";
 import { exportSpecimen } from "./specimen";
 import { STUDIO_URL, studioPaths } from "./studio";
 import { t } from "./i18n";
@@ -161,25 +162,70 @@ export async function exportFontList(families: Family[], title: string) {
   }
 }
 
-/** "Copy to cloud library", when sync is on; greyed out once every file is in it already. */
-function cloudCopyItem(families: Family[], label: string): MenuItem[] {
-  const cloud = useCloudStore.getState();
-  const dir = cloudFontsDir(cloud.info);
-  if (!dir) return [];
-  const match = makeCloudMatcher(dir, []);
-  const files = families.flatMap((f) => f.faces.filter((face) => !face.path.startsWith("http")));
+const styleKey = (f: FontFace) => f.postscriptName ?? `${f.family} ${f.style}`;
+
+function cloudMatch() {
+  const dir = cloudFontsDir(useCloudStore.getState().info);
+  return dir ? makeCloudMatcher(dir, []) : null;
+}
+
+/** For each family, one file per style that the cloud library doesn't have yet. Several copies
+ *  of a style (Windows' own, one in your user fonts) would otherwise all be copied, side by side. */
+function filesToCopy(families: Family[], match: (p: string) => string | null): [string, string[]][] {
+  return families
+    .map((fam): [string, string[]] => {
+      const faces = fam.faces.filter((f) => !f.path.startsWith("http"));
+      const inCloud = new Set(faces.filter((f) => match(f.path) === "cloud").map(styleKey));
+      const pick = new Map<string, FontFace>();
+      for (const f of faces) {
+        if (match(f.path) === "cloud" || inCloud.has(styleKey(f))) continue;
+        const cur = pick.get(styleKey(f));
+        if (!cur || (f.active && !cur.active)) pick.set(styleKey(f), f);
+      }
+      return [fam.name, [...new Set([...pick.values()].map((f) => f.path))]];
+    })
+    .filter(([, paths]) => paths.length > 0);
+}
+
+/** "Copy to cloud library" and "Remove from cloud library", while sync is on. */
+function cloudItems(families: Family[], copyLabel: string, removeLabel: string): MenuItem[] {
+  const match = cloudMatch();
+  if (!match) return [];
+  const inCloud = families.some((f) => f.faces.some((face) => match(face.path) === "cloud"));
   return [
     {
-      label,
+      label: copyLabel,
       icon: <Cloud size={14} strokeWidth={1.5} />,
-      disabled: files.length === 0 || files.every((face) => match(face.path) === "cloud"),
+      disabled: filesToCopy(families, match).length === 0,
       action: () => void copyToCloud(families),
     },
+    ...(inCloud
+      ? [
+          {
+            label: removeLabel,
+            icon: <CloudOff size={14} strokeWidth={1.5} />,
+            action: () => void removeFromCloud(families),
+          } satisfies MenuItem,
+        ]
+      : []),
   ];
 }
 
+/** Moves a family's files in the cloud library to Typical's Trash. Copies elsewhere on this
+ *  computer stay; the other computers lose the cloud copy when Dropbox catches up. */
+export async function removeFromCloud(families: Family[]) {
+  const match = cloudMatch();
+  if (!match) return;
+  const paths = [...new Set(families.flatMap((f) => f.faces.map((face) => face.path)).filter((p) => match(p) === "cloud"))];
+  const s = useFontStore.getState();
+  for (const p of paths) await s.uninstallFontFile(p);
+  if (paths.length > 0) toast.success(t("cloud.removed", { count: paths.length }), t("cloud.removedSub"));
+}
+
 export async function copyToCloud(families: Family[]) {
-  const groups: [string, string[]][] = families.map((f) => [f.name, [...new Set(f.faces.map((face) => face.path))]]);
+  const match = cloudMatch();
+  if (!match) return;
+  const groups = filesToCopy(families, match);
   try {
     const res = await ipc.copyToCloud(groups);
     if (res.copied > 0) {
@@ -253,7 +299,7 @@ export function buildSelectionMenu(names: string[]): MenuItem[] {
       action: () => s.setBulkTagFor(names),
     },
     { kind: "separator" },
-    ...cloudCopyItem(families, t("cloud.copyCount", { count: n })),
+    ...cloudItems(families, t("cloud.copyCount", { count: n }), t("cloud.removeCount", { count: n })),
     {
       label: t("menu.exportFamiliesCount", { count: n }),
       icon: <Download size={14} strokeWidth={1.5} />,
@@ -442,7 +488,7 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
         revealItemInDir(lead.path).catch((e) =>
           toast.error(t("toast.couldntOpenFileManager"), String(e)),
         ),
-    },    ...cloudCopyItem([family], t("cloud.copy")),
+    },    ...cloudItems([family], t("cloud.copy"), t("cloud.remove")),
   ];
 
   if (canUninstall) {

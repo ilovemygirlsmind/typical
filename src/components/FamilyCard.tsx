@@ -4,7 +4,7 @@ import { AlertTriangle, ChevronRight, Lock, Star } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, springSoft, staggerDelay } from "../design/springs";
-import { CloudMark } from "./CloudMark";
+import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
 import { buildFamilyMenu } from "../lib/menus";
@@ -140,9 +140,13 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const favorite = useFontStore((s) => s.favorites.includes(family.name));
   const toggleFavorite = useFontStore((s) => s.toggleFavorite);
   const hasActiveConflict = useFontStore((s) => activeConflictsFor(s.fonts).has(family.name));
-  // A variable and a static copy of the same style isn't a clash, so it gets no warning.
+  // A variable and a static copy of the same style isn't a clash, and neither is a copy kept in
+  // the cloud library beside this computer's own: neither gets a warning.
+  const cloudMatch = useCloudMatcher();
   const hasDormantConflict = useFontStore((s) =>
-    (conflictsFor(s.fonts).get(family.name) ?? []).some((c) => !c.formats),
+    (conflictsFor(s.fonts).get(family.name) ?? []).some(
+      (c) => !c.formats && c.paths.filter((p) => cloudMatch(p) !== "cloud").length > 1,
+    ),
   );
   const cover = useFontStore((s) => s.covers[family.name]);
   const collections = useFontStore((s) => s.collections);
