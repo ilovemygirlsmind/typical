@@ -7,6 +7,7 @@ import { spring, springSnappy, springSoft, staggerDelay } from "../design/spring
 import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
+import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { openTagChipMenu } from "./TagColorPicker";
 import { useMakerOf } from "./useMakers";
 import { makerKey } from "../lib/makers";
@@ -223,7 +224,9 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
       role="button"
       aria-label={family.name}
       aria-pressed={selected}
+      onPointerDown={(e) => startCardDrag(e, family.name)}
       onClick={(e) => {
+        if (justDragged()) return;
         const st = useFontStore.getState();
 
         if (st.comparePicking) {

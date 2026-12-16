@@ -8,6 +8,7 @@ import { spring, staggerDelay } from "../design/springs";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
 import { useFontCss } from "../lib/fontLoader";
+import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { buildFamilyMenu } from "../lib/menus";
 import { playStar } from "../lib/sound";
 import { useT } from "../lib/i18n";
@@ -56,7 +57,9 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
       role="button"
       aria-label={family.name}
       aria-pressed={selected}
+      onPointerDown={(e) => startCardDrag(e, family.name)}
       onClick={(e) => {
+        if (justDragged()) return;
         const st = useFontStore.getState();
         if (st.comparePicking) {
           st.togglePick(family.name);

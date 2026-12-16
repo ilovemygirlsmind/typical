@@ -20,6 +20,7 @@ import { ReposView } from "./components/ReposView";
 import { useCloudStore } from "./state/cloudStore";
 import { checkForUpdate } from "./lib/updater";
 import { TagColorPicker } from "./components/TagColorPicker";
+import { DragGhost } from "./components/DragGhost";
 import { AboutView } from "./components/AboutView";
 import { WaterfallView } from "./components/WaterfallView";
 import { CompareOverlay } from "./components/CompareOverlay";
@@ -512,6 +513,7 @@ export default function App() {
       <Onboarding />
       <ContextMenuHost />
       <TagColorPicker />
+      <DragGhost />
       <DuplicateDialog />
       <Toaster />
       <ResizeGrips />

@@ -1094,5 +1094,17 @@
   "side.makers": "Makers",
   "side.allMakers": "Show all {count}",
   "side.fewerMakers": "Show fewer",
-  "card.openMaker": "Show everything by {name}"
+  "card.openMaker": "Show everything by {name}",
+  "drag.starred_many": "Added {count} fonts to Favorites",
+  "drag.starred_one": "Added {count} font to Favorites",
+  "drag.starred_other": "Added {count} fonts to Favorites",
+  "drag.addedToCollection_many": "Added {count} fonts to {name}",
+  "drag.addedToCollection_one": "Added {count} font to {name}",
+  "drag.addedToCollection_other": "Added {count} fonts to {name}",
+  "drag.tagged_many": "Tagged {count} fonts {tag}",
+  "drag.tagged_one": "Tagged {count} font {tag}",
+  "drag.tagged_other": "Tagged {count} fonts {tag}",
+  "drag.ghost_many": "{count} fonts",
+  "drag.ghost_other": "{count} fonts",
+  "drag.ghost_one": "{count} font"
 }

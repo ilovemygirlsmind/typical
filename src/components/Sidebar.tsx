@@ -15,6 +15,7 @@ import { toast } from "../design/primitives/Toast";
 import { t as translate, useT, type TKey } from "../lib/i18n";
 import { tagColor } from "../lib/tagColors";
 import { makerKey } from "../lib/makers";
+import { useCardDrag } from "../lib/cardDrag";
 import { useMakerOf } from "./useMakers";
 
 /** How many makers the sidebar lists before "Show all". */
@@ -39,7 +40,10 @@ function NavRow({
   title,
   mark,
   onContextMenu,
+  drop,
 }: {
+  /** Fonts dragged from the list can be dropped here (see `lib/cardDrag.ts`). */
+  drop?: string;
   nav: Nav;
   icon: React.ReactNode;
   label: string;
@@ -53,9 +57,11 @@ function NavRow({
   const current = useFontStore((s) => s.nav);
   const setNav = useFontStore((s) => s.setNav);
   const active = navKey(current) === navKey(nav);
+  const dropOver = useCardDrag((s) => drop !== undefined && s.names !== null && s.over === drop);
   return (
     <motion.button
-      className={`nav-row ${active ? "nav-active" : ""}`}
+      data-drop={drop}
+      className={`nav-row ${active ? "nav-active" : ""} ${dropOver ? "nav-drop-over" : ""}`}
       onClick={() => setNav(nav)}
       onContextMenu={onContextMenu}
       title={title ?? label}
@@ -534,6 +540,7 @@ export function Sidebar() {
               <NavRow
                 key={name}
                 nav={{ kind: "collection", name }}
+                drop={`collection:${name}`}
                 icon={<FolderOpen size={15} strokeWidth={1.5} />}
                 label={name}
                 count={(collections[name] ?? []).length}
@@ -593,6 +600,7 @@ export function Sidebar() {
             <NavRow
               key={tag}
               nav={{ kind: "tag", tag }}
+              drop={`tag:${tag}`}
               icon={<span className="nav-tag-dot" style={{ background: tagColor(tag, tagColors) }} aria-hidden="true" />}
               label={tag}
               count={count}
@@ -697,6 +705,7 @@ export function Sidebar() {
                   <div key={id} data-reorder-id={id} className="nav-slot">
                     <NavRow
                       nav={browseNav[id]}
+                      drop={id === "favorites" ? "favorites" : undefined}
                       icon={SIDEBAR_ICONS[id]}
                       label={t(SIDEBAR_LABELS[id])}
                       count={browseCounts[id]}

@@ -10,6 +10,7 @@ import { SelectAllBox, SelectBox } from "./SelectBox";
 import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { useT } from "../lib/i18n";
+import { justDragged, startCardDrag } from "../lib/cardDrag";
 
 export function FontList({ families }: { families: Family[] }) {
   const t = useT();
@@ -65,7 +66,9 @@ export function FontList({ families }: { families: Family[] }) {
                   height: 40,
                   transform: `translateY(${item.start}px)`,
                 }}
+                onPointerDown={(e) => startCardDrag(e, fam.name)}
                 onClick={(e) => {
+                  if (justDragged()) return;
                   const st = useFontStore.getState();
 
                   if (st.comparePicking) {
