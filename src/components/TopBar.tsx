@@ -763,6 +763,8 @@ export function TopBar() {
   const sampleText = useFontStore((s) => s.sampleText);
   const setSampleText = useFontStore((s) => s.setSampleText);
   const previewUppercase = useFontStore((s) => s.previewUppercase);
+  const evenSpacing = useFontStore((s) => s.evenSpacing);
+  const setEvenSpacing = useFontStore((s) => s.setEvenSpacing);
   const setPreviewUppercase = useFontStore((s) => s.setPreviewUppercase);
   const sizeIndex = useFontStore((s) => s.sizeIndex);
   const setSizeIndex = useFontStore((s) => s.setSizeIndex);
@@ -863,6 +865,15 @@ export function TopBar() {
           onClick={() => setPreviewUppercase(!previewUppercase)}
         >
           AA
+        </button>
+        <button
+          className={`case-toggle spacing-toggle ${evenSpacing ? "case-toggle-on" : ""}`}
+          aria-label={t("top.evenSpacing")}
+          aria-pressed={evenSpacing}
+          title={t("top.evenSpacingHint")}
+          onClick={() => setEvenSpacing(!evenSpacing)}
+        >
+          AV
         </button>
       </div>
 

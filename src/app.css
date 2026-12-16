@@ -6316,3 +6316,11 @@ h2.detail-title.copy-name {
   font-size: var(--fs-11);
   color: var(--text-tertiary);
 }
+/* AA and AV sit together as one joined pair at the end of the sample field. */
+.case-toggle:has(+ .spacing-toggle) {
+  margin-right: -1px;
+  border-radius: var(--r-xs) 0 0 var(--r-xs);
+}
+.spacing-toggle {
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
+}

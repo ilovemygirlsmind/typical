@@ -7,6 +7,7 @@ import { spring, springSnappy, springSoft, staggerDelay } from "../design/spring
 import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
+import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
 import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { activeConflictsFor, conflictsFor, SIZES, useFontStore, type Family } from "../state/fontStore";
@@ -67,6 +68,8 @@ function FacePreview({
     face.italic,
     synthesize ? face.weight : undefined,
   );
+  const evenOn = useFontStore((s) => s.evenSpacing);
+  const spaced = useEvenSpacing(synthesize ? null : fontFamily, text, face.italic, evenOn);
   return (
     <motion.div
       className="face-row"
@@ -92,7 +95,7 @@ function FacePreview({
             animate={{ opacity: 1, y: 0 }}
             transition={spring}
           >
-            {text}
+            {spacedText(spaced, text)}
           </motion.span>
         ) : failed ? (
           <span key="failed" className="face-sample face-failed">
@@ -167,6 +170,8 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const { fontFamily, failed } = useFontCss(lead);
   const text = useOwnText(fontFamily, lead, previewText(sampleText, family.name, previewUppercase));
   const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
+  const evenOn = useFontStore((s) => s.evenSpacing);
+  const spaced = useEvenSpacing(fontFamily, text, lead.italic, evenOn);
   const canExpand = family.styleCount > 1;
   const facePaths = useMemo(() => family.faces.map((f) => f.path), [family.faces]);
   const showStyles = expanded && canExpand;
@@ -363,7 +368,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                     animate={{ opacity: 1, y: 0 }}
                     transition={spring}
                   >
-                    {text}
+                    {spacedText(spaced, text)}
                   </motion.p>
                 ) : failed ? (
                   <p key="failed" className="preview-text preview-failed">

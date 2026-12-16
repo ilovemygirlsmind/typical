@@ -191,6 +191,8 @@ interface FontStore {
   groupRelated: boolean;
   glyphSize: number;
   previewUppercase: boolean;
+  /** Respace previews from the letters' shapes (like optical kerning). */
+  evenSpacing: boolean;
   sort: SortMode;
   search: string;
 
@@ -312,6 +314,7 @@ interface FontStore {
   setGroupRelated: (on: boolean) => void;
   setGlyphSize: (px: number) => void;
   setPreviewUppercase: (on: boolean) => void;
+  setEvenSpacing: (on: boolean) => void;
   setSort: (s: SortMode) => void;
   setSearch: (s: string) => void;
   toggleClassFilter: (c: Classification) => void;
@@ -371,6 +374,7 @@ function persistPrefs(get: () => FontStore) {
       groupRelated: s.groupRelated,
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
+      evenSpacing: s.evenSpacing,
       sort: s.sort,
       panelWidth: s.panelWidth,
       motionPref: s.motionPref,
@@ -469,6 +473,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   groupRelated: true,
   glyphSize: GLYPH_SIZE_DEFAULT,
   previewUppercase: false,
+  evenSpacing: false,
   sort: "name",
   search: "",
   classFilter: [],
@@ -510,6 +515,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
             ? clampGlyphSize(prefs.glyphSize)
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
+        evenSpacing: prefs.evenSpacing === true,
         sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
@@ -1804,6 +1810,10 @@ export const useFontStore = create<FontStore>((set, get) => ({
   },
   setPreviewUppercase: (previewUppercase) => {
     set({ previewUppercase });
+    persistPrefs(get);
+  },
+  setEvenSpacing: (evenSpacing) => {
+    set({ evenSpacing });
     persistPrefs(get);
   },
   setSort: (sort) => {
