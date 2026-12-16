@@ -10,6 +10,7 @@ import { useInkPadding } from "../lib/inkFit";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { openTagChipMenu } from "./TagColorPicker";
 import { useMakerOf } from "./useMakers";
+import { InlineSampleInput, startInlineEdit, useInlineEdit } from "./InlineSample";
 import { makerKey } from "../lib/makers";
 import { tagColor } from "../lib/tagColors";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
@@ -212,6 +213,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
   const evenOn = useFontStore((s) => s.evenSpacing);
   const spaced = useEvenSpacing(fontFamily, text, lead.italic, evenOn);
+  const editing = useInlineEdit((s) => s.family === family.name);
   const canExpand = family.styleCount > 1;
   const facePaths = useMemo(() => family.faces.map((f) => f.path), [family.faces]);
   const showStyles = expanded && canExpand;
@@ -411,10 +413,17 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                 />
               )}
               <AnimatePresence mode="wait">
-                {fontFamily ? (
+                {fontFamily && editing ? (
+                  <InlineSampleInput
+                    key="edit"
+                    className="preview-text"
+                    style={{ ...ink, fontFamily, fontSize: size, fontStyle: lead.italic ? "italic" : "normal" }}
+                  />
+                ) : fontFamily ? (
                   <motion.p
                     key="real"
                     className="preview-text"
+                    title={t("card.editSample")}
                     style={{
                       ...ink,
                       fontFamily,
@@ -424,6 +433,10 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={spring}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      startInlineEdit(family.name);
+                    }}
                   >
                     {spacedText(spaced, text)}
                   </motion.p>

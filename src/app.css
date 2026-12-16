@@ -6486,3 +6486,30 @@ body.card-dragging .nav-row[data-drop] {
 .drag-ghost-over {
   border-color: var(--accent);
 }
+
+/* Typing straight into a preview (InlineSample.tsx): the field looks like the preview itself,
+   with a caret and a faint line under it so it reads as editable. */
+.inline-sample {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--specimen);
+  caret-color: var(--accent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  font-weight: inherit;
+  letter-spacing: normal;
+}
+textarea.inline-sample {
+  resize: none;
+  overflow: hidden;
+  height: 3.45em; /* the three lines a tile shows */
+  line-height: 1.15;
+  text-align: center;
+}
+.inline-sample::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}

@@ -7,6 +7,7 @@ import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, staggerDelay } from "../design/springs";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
+import { InlineSampleInput, startInlineEdit, useInlineEdit } from "./InlineSample";
 import { useFontCss } from "../lib/fontLoader";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { buildFamilyMenu } from "../lib/menus";
@@ -48,6 +49,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
   const text = previewText(sampleText, family.name, previewUppercase);
   const evenOn = useFontStore((s) => s.evenSpacing);
   const spaced = useEvenSpacing(fontFamily, text, lead.italic, evenOn);
+  const editing = useInlineEdit((s) => s.family === family.name);
 
   return (
     <article
@@ -88,14 +90,26 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
             loading="lazy"
             onError={() => setBroken(true)}
           />
+        ) : fontFamily && editing ? (
+          <InlineSampleInput
+            multiline
+            className="cover-specimen"
+            style={{ fontFamily, fontSize: Math.min(SIZES[sizeIndex], 44), fontStyle: lead.italic ? "italic" : "normal" }}
+          />
         ) : (
           <span
             className="cover-specimen"
+            title={fontFamily ? t("card.editSample") : undefined}
             style={{
               fontFamily: fontFamily ?? undefined,
               fontSize: Math.min(SIZES[sizeIndex], 44),
               fontStyle: lead.italic ? "italic" : "normal",
               opacity: fontFamily ? 1 : 0,
+            }}
+            onDoubleClick={(e) => {
+              if (!fontFamily) return;
+              e.stopPropagation();
+              startInlineEdit(family.name);
             }}
           >
             {spacedText(spaced, text)}

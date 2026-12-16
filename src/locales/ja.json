@@ -1020,5 +1020,7 @@
   "drag.starred_other": "Added {count} fonts to Favorites",
   "drag.addedToCollection_other": "Added {count} fonts to {name}",
   "drag.tagged_other": "Tagged {count} fonts {tag}",
-  "drag.ghost_other": "{count} fonts"
+  "drag.ghost_other": "{count} fonts",
+  "card.editSample": "Double-click to type your own sample text",
+  "card.sampleText": "Sample text"
 }
