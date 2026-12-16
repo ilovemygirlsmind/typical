@@ -1313,6 +1313,44 @@ button.collection-chip.tag-chip:hover {
   background: color-mix(in srgb, var(--badge-woff) 10%, transparent);
   border-color: color-mix(in srgb, var(--badge-woff) 25%, transparent);
 }
+/* A badge for several formats: each format's colour across its part of the badge, in the text,
+   the tint and the outline. --badge-grad is set per badge (FamilyCard.tsx). */
+.badge-multi {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  background: transparent;
+}
+/* The tint behind the text. */
+.badge-multi::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--badge-grad);
+  opacity: 0.1;
+}
+/* The outline: the same gradient, masked down to a 1px ring. */
+.badge-multi::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--badge-grad);
+  opacity: 0.25;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.badge-multi-text {
+  background: var(--badge-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .badge-unknown {
   color: var(--text-tertiary);
   background: var(--e2);

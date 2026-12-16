@@ -37,11 +37,44 @@ export function FormatBadge({
       </span>
     );
   }
+  const label = formatLabel(formats, max);
+  const kinds = [...new Set(formats.map(badgeColorOf))];
+  if (kinds.length > 1) {
+    // More than one format: each format's own colour, side by side, with a short fade between.
+    return (
+      <span className="badge badge-multi" style={multiBadgeStyle(kinds)} title={all}>
+        <span className="badge-multi-text">{label}</span>
+      </span>
+    );
+  }
   return (
     <span className={`badge badge-${formats[0]}`} title={all}>
-      {formatLabel(formats, max)}
+      {label}
     </span>
   );
+}
+
+/** The colour variable a format's badge uses. */
+function badgeColorOf(format: string): string {
+  if (format === "otf" || format === "ttf") return `var(--badge-${format})`;
+  if (format === "woff" || format === "woff2") return "var(--badge-woff)";
+  return "var(--text-tertiary)";
+}
+
+/** Gradient stops: each colour holds its share of the width, with a narrow fade (a tenth of the
+ *  badge) where two meet. */
+function multiBadgeStyle(colors: string[]): CSSProperties {
+  const fade = 5;
+  const stops = colors
+    .map((c, i) => {
+      const from = (i * 100) / colors.length;
+      const to = ((i + 1) * 100) / colors.length;
+      const a = i === 0 ? 0 : from + fade;
+      const b = i === colors.length - 1 ? 100 : to - fade;
+      return `${c} ${a}%, ${c} ${b}%`;
+    })
+    .join(", ");
+  return { ["--badge-grad" as string]: `linear-gradient(90deg, ${stops})` };
 }
 
 function FacePreview({
