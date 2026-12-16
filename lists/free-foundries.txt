@@ -1,10 +1,10 @@
 # Free and libre fonts from experimental foundries and independent designers.
-# In Typical: Repos → Import list → choose this file. Each foundry becomes its own collection.
-# Repositories are followed (each computer clones them); "folder:" lines add fonts already in the
-# cloud library (relative to its fonts folder). Downloads live in fonts/foundries/<Maker>/, and the
-# folder name is what Made by shows. Check each font's licence before use.
+# In Typical: Repos → Import list → choose this file. Repositories are followed (each computer
+# clones them). Fonts are grouped by maker in the sidebar's Makers list, so this list makes no
+# collections. Downloads live in the cloud library at fonts/foundries/<Maker>/, and the folder
+# name is what Made by shows. Check each font's licence before use.
 
-# collection: Velvetyne
+# --- Velvetyne
 https://gitlab.com/velvetyne/Avara
 https://gitlab.com/velvetyne/Facade-font
 https://gitlab.com/velvetyne/Gulax
@@ -37,7 +37,7 @@ https://gitlab.com/velvetyne/pilowlava3D
 https://gitlab.com/velvetyne/sligoil
 https://gitlab.com/velvetyne/vg5000
 
-# collection: The League of Moveable Type
+# --- The League of Moveable Type
 https://github.com/theleagueof/league-gothic
 https://github.com/theleagueof/junction
 https://github.com/theleagueof/sniglet
@@ -57,7 +57,7 @@ https://github.com/theleagueof/league-spartan
 https://github.com/theleagueof/the-neue-black
 https://github.com/theleagueof/league-mono
 
-# collection: OSP
+# --- OSP
 https://gitlab.constantvzw.org/osp/foundry.alfphabet
 https://gitlab.constantvzw.org/osp/foundry.ax-28-script
 https://gitlab.constantvzw.org/osp/foundry.belgica-belgika
@@ -82,61 +82,12 @@ https://gitlab.constantvzw.org/osp/foundry.sans-guilt
 https://gitlab.constantvzw.org/osp/foundry.titra
 https://gitlab.constantvzw.org/osp/foundry.ume
 https://gitlab.constantvzw.org/osp/foundry.vj12
-folder: use-modify/limousine
-folder: use-modify/not-courier-sans
-folder: use-modify/w-droge
-folder: use-modify/work-avec
 
-# collection: Raphaël Bastide
+# --- Raphaël Bastide
 https://github.com/raphaelbastide/Campagnol-Signal
 https://github.com/raphaelbastide/OLA-sans
 https://github.com/raphaelbastide/steps-mono
 https://github.com/raphaelbastide/Whois-mono
 https://gitlab.com/raphaelbastide/herbiflora
 
-# collection: Le 75
-folder: foundries/Le 75
-folder: use-modify/goozette
-folder: use-modify/spacenotoriousrounded
-folder: use-modify/wavy
-
-# collection: Klotter Supply
-folder: foundries/Klotter Supply
-folder: use-modify/a-mono-0-4
-folder: use-modify/struggle-1_0
-folder: use-modify/vagra-2-1
-
-# collection: Fonderie.download
-folder: foundries/Fonderie.download
-folder: use-modify/FD_Garamon(d-t)
-folder: use-modify/FD_Tribalium_Neue
-
-# collection: Fond de riz
-folder: foundries/Fond de riz
-folder: use-modify/centaury
-folder: use-modify/elvenes
-
-# collection: Pépite
-folder: foundries/Pépite
-
-# collection: Studio Mucho Gusto
-folder: use-modify/xxqueen
-
-# collection: Erwan Le Rétif
-folder: foundries/Erwan Le Rétif
-folder: use-modify/Aquis-Regular
-folder: use-modify/Nighthawk
-folder: use-modify/Panchi Mono
-folder: use-modify/kikuta-variable-VF
-folder: use-modify/westernic
-
-# collection: Giulia Boggio
-folder: use-modify/Galgo Condensed
-
-# collection: Peter Wiegel
-folder: foundries/Peter Wiegel
-folder: use-modify/Din1451altTT
-folder: use-modify/FibelNordTT
-folder: use-modify/FibelSuedTT
-folder: use-modify/Indira_K
-folder: use-modify/TGL_0-16
+# --- Peter Wiegel
