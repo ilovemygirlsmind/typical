@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ALargeSmall,
   ArrowUpDown,
   Check,
   CheckCheck,
@@ -124,6 +125,96 @@ const SCRIPT_FILTERS = [
   "vietnamese",
 ] as const;
 
+/** Each style's tile shows "Ag" in a typeface of that kind, so the choice reads at a glance. */
+const CLASS_SAMPLE_FONTS: Record<(typeof CLASS_FILTERS)[number], string> = {
+  serif: 'Georgia, "Times New Roman", serif',
+  sans: '"Segoe UI", "Helvetica Neue", Arial, sans-serif',
+  mono: 'Consolas, "SF Mono", Menlo, monospace',
+  display: 'Impact, Haettenschweiler, "Arial Black", sans-serif',
+  script: '"Segoe Script", "Snell Roundhand", "Brush Script MT", cursive',
+};
+
+function StyleMenu() {
+  const t = useT();
+  const classFilter = useFontStore((s) => s.classFilter);
+  const toggleClassFilter = useFontStore((s) => s.toggleClassFilter);
+  const fonts = useFontStore((s) => s.fonts);
+  const tagMap = useFontStore((s) => s.tags);
+  const [open, setOpen] = useState(false);
+  const counts = useMemo(() => {
+    const out: Record<string, number> = {};
+    if (!open) return out;
+    for (const fam of familiesFor(fonts, tagMap).values()) out[fam.classification] = (out[fam.classification] ?? 0) + 1;
+    return out;
+  }, [open, fonts, tagMap]);
+  const label = classFilter.length === 1 ? t(`class.${classFilter[0]}`) : t("filter.classification");
+
+  return (
+    <div className="sort-wrap" data-tour="style">
+      <motion.button
+        className={`sort-btn ${open ? "sort-open" : ""} ${classFilter.length > 0 ? "filter-live" : ""}`}
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        whileTap={{ scale: 0.96 }}
+      >
+        <ALargeSmall size={14} strokeWidth={1.5} />
+        {classFilter.length > 0 && <span className="filter-count tabular">{classFilter.length}</span>}
+      </motion.button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="menu-backdrop" onClick={() => setOpen(false)} />
+            <motion.div
+              className="sort-menu style-menu glass-e3"
+              initial={{ opacity: 0, y: -6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.13 } }}
+              transition={springSnappy}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setOpen(false);
+                }
+              }}
+            >
+              <div className="style-menu-head">
+                <span className="filter-heading">{t("filter.classification")}</span>
+                {classFilter.length > 0 && (
+                  <button className="filter-clear" onClick={() => classFilter.forEach((c) => toggleClassFilter(c))}>
+                    {t("filter.clearAll")}
+                  </button>
+                )}
+              </div>
+              <div className="style-tiles" role="group" aria-label={t("filter.classification")}>
+                {CLASS_FILTERS.map((c) => {
+                  const on = classFilter.includes(c);
+                  return (
+                    <button
+                      key={c}
+                      className={`style-tile ${on ? "is-on" : ""}`}
+                      aria-pressed={on}
+                      onClick={() => toggleClassFilter(c)}
+                    >
+                      <span className="style-tile-sample" style={{ fontFamily: CLASS_SAMPLE_FONTS[c] }} aria-hidden="true">
+                        Ag
+                      </span>
+                      <span className="style-tile-name">{t(`class.${c}`)}</span>
+                      <span className="style-tile-count tabular">{counts[c] ?? 0}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 interface FilterOption {
   id: string;
   label: string;
@@ -151,8 +242,6 @@ interface FilterGroup {
 
 function FilterMenu() {
   const t = useT();
-  const classFilter = useFontStore((s) => s.classFilter);
-  const toggleClassFilter = useFontStore((s) => s.toggleClassFilter);
   const scriptFilter = useFontStore((s) => s.scriptFilter);
   const toggleScriptFilter = useFontStore((s) => s.toggleScriptFilter);
   const variableOnly = useFontStore((s) => s.variableOnly);
@@ -198,7 +287,6 @@ function FilterMenu() {
   const listRef = useRef<HTMLUListElement>(null);
 
   const activeCount =
-    classFilter.length +
     scriptFilter.length +
     formatFilter.length +
     featureFilter.length +
@@ -236,16 +324,6 @@ function FilterMenu() {
       })),
     },
     {
-      id: "class",
-      heading: t("filter.classification"),
-      options: CLASS_FILTERS.map((c) => ({
-        id: `class-${c}`,
-        label: t(`class.${c}`),
-        on: classFilter.includes(c),
-        toggle: () => toggleClassFilter(c),
-      })),
-    },
-    {
       id: "format",
       heading: t("filter.fileFormat"),
       options: FORMAT_FILTERS.map((fmt) => ({
@@ -265,8 +343,31 @@ function FilterMenu() {
       }),
     },
     {
+      id: "feature",
+      heading: t("filter.typography"),
+      options: FEATURE_FILTERS.map((tag) => ({
+        id: `feat-${tag}`,
+        label: t(`feat.${tag}`),
+        on: featureFilter.includes(tag),
+        toggle: () => toggleFeature(tag),
+      })),
+    },
+    {
+      id: "more",
+      heading: "",
+      options: [
+        {
+          id: "toggleable",
+          label: t("filter.toggleableOnly"),
+          on: toggleableOnly,
+          toggle: () => setToggleableOnly(!toggleableOnly),
+        },
+      ],
+    },
+    {
       id: "maker",
       heading: t("filter.madeBy"),
+      collapsible: true,
       // The ten with most fonts, plus any in use; the rest behind "Show all" (search finds them all).
       options: (() => {
         const all = makerOptions.map(({ key, name, count, repoOnly }): FilterOption => ({
@@ -294,28 +395,6 @@ function FilterMenu() {
           },
         ];
       })(),
-    },
-    {
-      id: "feature",
-      heading: t("filter.typography"),
-      options: FEATURE_FILTERS.map((tag) => ({
-        id: `feat-${tag}`,
-        label: t(`feat.${tag}`),
-        on: featureFilter.includes(tag),
-        toggle: () => toggleFeature(tag),
-      })),
-    },
-    {
-      id: "more",
-      heading: "",
-      options: [
-        {
-          id: "toggleable",
-          label: t("filter.toggleableOnly"),
-          on: toggleableOnly,
-          toggle: () => setToggleableOnly(!toggleableOnly),
-        },
-      ],
     },
     {
       id: "script",
@@ -802,6 +881,7 @@ export function TopBar() {
         <span className="size-value tabular">{SIZES[sizeIndex]}</span>
       </div>
 
+      <StyleMenu />
       <FilterMenu />
 
       <SortMenu />
