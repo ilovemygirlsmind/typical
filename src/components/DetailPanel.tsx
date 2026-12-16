@@ -635,7 +635,7 @@ function MakerRow({ family }: { family: Family }) {
           <button
             className="path-link maker-name"
             title={t("maker.showAll", { name: maker.name })}
-            onClick={() => useFontStore.setState({ makerFilter: [makerKey(maker.name)], nav: { kind: "library" } })}
+            onClick={() => useFontStore.getState().setNav({ kind: "maker", key: makerKey(maker.name), name: maker.name })}
           >
             {maker.name}
           </button>

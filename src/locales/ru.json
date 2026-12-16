@@ -1129,5 +1129,8 @@
   "sc.checkUpdates": "Check for updates",
   "menu.tagColour": "Tag colour…",
   "tagColour.title": "Colour for “{tag}”",
-  "tagColour.auto": "Use automatic colour"
+  "tagColour.auto": "Use automatic colour",
+  "side.makers": "Makers",
+  "side.allMakers": "Show all {count}",
+  "side.fewerMakers": "Show fewer"
 }

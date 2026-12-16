@@ -79,6 +79,8 @@ export type Nav =
   | { kind: "folder"; path: string }
   /** Every font from a followed repo; `paths` are the repos' font folders. */
   | { kind: "fromRepos"; paths: string[] }
+  /** Everything one maker made (`key` is `makerKey` of the name; "" is nobody named). */
+  | { kind: "maker"; key: string; name: string }
   | { kind: "online" }
   | { kind: "repos" };
 
@@ -2181,6 +2183,16 @@ export function selectVisibleFamilies(s: {
   if (s.nav.kind === "folder") {
     const dir = s.nav.path;
     out = out.filter((f) => f.faces.some((face) => inFolder(face.path, dir)));
+  }
+  if (s.nav.kind === "maker") {
+    const key = s.nav.key;
+    const of = s.makerOf;
+    out = of
+      ? out.filter((f) => {
+          const m = of(f);
+          return (m ? makerKey(m.name) : "") === key;
+        })
+      : [];
   }
   if (s.nav.kind === "fromRepos") {
     const dirs = s.nav.paths;

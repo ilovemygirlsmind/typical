@@ -6386,3 +6386,9 @@ h2.detail-title.copy-name {
   color: var(--text-primary);
   background: var(--e2);
 }
+
+/* "Show all" under the sidebar's Makers list: a quiet text row, not a dashed hint box. */
+.sidebar-hint.sidebar-more {
+  border-color: transparent;
+  width: 100%;
+}

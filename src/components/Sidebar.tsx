@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
-import { ChevronDown, Clock, Cloud, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, GitBranch, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, Power, PowerOff, Star, Tag, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Clock, Cloud, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, GitBranch, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, PenTool, Power, PowerOff, Star, Tag, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spring, springSoft, staggerDelay } from "../design/springs";
 import { allTags, familiesFor, useFontStore, type Family, type Nav } from "../state/fontStore";
@@ -14,6 +14,11 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { toast } from "../design/primitives/Toast";
 import { t as translate, useT, type TKey } from "../lib/i18n";
 import { tagColor } from "../lib/tagColors";
+import { makerKey } from "../lib/makers";
+import { useMakerOf } from "./useMakers";
+
+/** How many makers the sidebar lists before "Show all". */
+const MAKERS_IN_SIDEBAR = 12;
 
 function navKey(n: Nav): string {
   if (n.kind === "tag") return `tag:${n.tag}`;
@@ -21,6 +26,7 @@ function navKey(n: Nav): string {
   if (n.kind === "favorites") return "favorites";
   if (n.kind === "folder") return `dir:${n.path}`;
   if (n.kind === "fromRepos") return "fromRepos";
+  if (n.kind === "maker") return `maker:${n.key}`;
   return n.kind;
 }
 
@@ -173,6 +179,7 @@ export const SIDEBAR_LABELS: Record<string, TKey> = {
   system: "side.system",
   collections: "side.collections",
   tags: "side.tags",
+  makers: "side.makers",
   folders: "side.watchedFolders",
   online: "side.online",
   trash: "side.trash",
@@ -190,6 +197,7 @@ export const SIDEBAR_ICONS: Record<string, ReactNode> = {
   system: <Monitor size={15} strokeWidth={1.5} />,
   collections: <FolderOpen size={15} strokeWidth={1.5} />,
   tags: <Tag size={15} strokeWidth={1.5} />,
+  makers: <PenTool size={15} strokeWidth={1.5} />,
   folders: <Folder size={15} strokeWidth={1.5} />,
   online: <Globe size={15} strokeWidth={1.5} />,
   trash: <Trash2 size={15} strokeWidth={1.5} />,
@@ -318,6 +326,22 @@ export function Sidebar() {
     (f) => f.faces.length > 0 && f.faces.every((face) => face.source === "system"),
   ).length;
   const tagCounts = allTags(tags);
+  const makerOf = useMakerOf();
+  const [showAllMakers, setShowAllMakers] = useState(false);
+  // Makers with most fonts first; "Nobody named" last.
+  const makerRows = useMemo(() => {
+    const byKey = new Map<string, { key: string; name: string; count: number }>();
+    for (const fam of familiesFor(fonts, tags).values()) {
+      const m = makerOf(fam);
+      const key = m ? makerKey(m.name) : "";
+      const row = byKey.get(key);
+      if (row) row.count++;
+      else byKey.set(key, { key, name: m?.name ?? "", count: 1 });
+    }
+    return [...byKey.values()].sort(
+      (a, b) => Number(a.key === "") - Number(b.key === "") || b.count - a.count || a.name.localeCompare(b.name),
+    );
+  }, [fonts, tags, makerOf]);
   const tagColors = useFontStore((s) => s.tagColors);
   const folderCounts = new Map(
     plainDirs.map((dir) => [
@@ -356,6 +380,7 @@ export function Sidebar() {
     (id) =>
       !hidden.includes(id) &&
       (id !== "tags" || tagCounts.size > 0) &&
+      (id !== "makers" || makerRows.length > 0) &&
       (id !== "folders" || extraDirs.length > 0),
   );
 
@@ -589,6 +614,35 @@ export function Sidebar() {
           ))}
       </div>
     ),
+    makers: () => {
+      const all = makerRows;
+      const shown = showAllMakers ? all : all.filter((m, n) => n < MAKERS_IN_SIDEBAR || navKey(nav) === `maker:${m.key}`);
+      return (
+        <div
+          key="makers"
+          data-reorder-id="makers"
+          className={`sidebar-section ${collapsed.includes("makers") ? "sidebar-collapsed" : ""}`}
+        >
+          {heading("makers", t("side.makers"))}
+          {!collapsed.includes("makers") &&
+            shown.map((m) => (
+              <NavRow
+                key={m.key || "none"}
+                nav={{ kind: "maker", key: m.key, name: m.name }}
+                icon={<PenTool size={15} strokeWidth={1.5} />}
+                label={m.key ? m.name : t("filter.noMaker")}
+                count={m.count}
+                index={i++}
+              />
+            ))}
+          {!collapsed.includes("makers") && all.length > MAKERS_IN_SIDEBAR && (
+            <button className="sidebar-hint sidebar-more" onClick={() => setShowAllMakers((v) => !v)}>
+              {showAllMakers ? t("side.fewerMakers") : t("side.allMakers", { count: all.length })}
+            </button>
+          )}
+        </div>
+      );
+    },
     folders: () => (
       <div
         key="folders"

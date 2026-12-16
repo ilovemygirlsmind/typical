@@ -7,7 +7,7 @@ export const BROWSE_IDS = [
   "deactivated",
   "system",
 ] as const;
-export const SECTION_IDS = ["collections", "tags", "folders"] as const;
+export const SECTION_IDS = ["collections", "tags", "makers", "folders"] as const;
 export const FOOTER_IDS = ["online", "trash", "about", "shortcuts"] as const;
 export const SIDEBAR_IDS: string[] = [...BROWSE_IDS, ...SECTION_IDS, ...FOOTER_IDS];
 export const SIDEBAR_DEFAULT_WIDTH = 248;
