@@ -59,7 +59,9 @@ export type MotionPref = "system" | "reduced";
 export type TransparencyPref = "full" | "reduced";
 export type UiScale = "auto" | number;
 export type SortMode = "name" | "styles" | "size" | "glyphs";
-export type SourceFilter = "all" | "system" | "user";
+/** "cloud", "repo" and "local" sort by where a font's files live: the cloud library, a followed
+ *  repo, or only this computer. */
+export type SourceFilter = "all" | "system" | "user" | "cloud" | "repo" | "local";
 
 export type Nav =
   | { kind: "library" }
@@ -2018,6 +2020,8 @@ export function selectVisibleFamilies(s: {
   formatFilter: FontFormat[];
   featureFilter: string[];
   sourceFilter: SourceFilter;
+  /** Where a font file lives, for the cloud, repo and local filters. */
+  cloudMatch?: (path: string) => "cloud" | "repo" | null;
   charFilter: string;
   charMatches: string[] | null;
   variableOnly: boolean;
@@ -2045,6 +2049,15 @@ export function selectVisibleFamilies(s: {
   }
   if (s.sourceFilter === "user") {
     out = out.filter((f) => f.faces.some((fc) => fc.source !== "system"));
+  }
+  if (s.sourceFilter === "cloud" || s.sourceFilter === "repo" || s.sourceFilter === "local") {
+    const match = s.cloudMatch ?? (() => null);
+    const want = s.sourceFilter === "local" ? null : s.sourceFilter;
+    out = out.filter((f) =>
+      want === null
+        ? f.faces.length > 0 && f.faces.every((fc) => match(fc.path) === null)
+        : f.faces.some((fc) => match(fc.path) === want),
+    );
   }
   if (s.charFilter) {
     const hits = s.charMatches;

@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 import { DetailPanel } from "./components/DetailPanel";
 import { ResizeGrips } from "./components/ResizeGrips";
 import { Titlebar } from "./components/Titlebar";
+import { useCloudMatcher } from "./components/CloudMark";
 import { DropZone } from "./components/DropZone";
 import { FontGrid } from "./components/FontGrid";
 import { CardView } from "./components/CardView";
@@ -136,6 +137,7 @@ function MainContent() {
   const formatFilter = useFontStore((s) => s.formatFilter);
   const featureFilter = useFontStore((s) => s.featureFilter);
   const sourceFilter = useFontStore((s) => s.sourceFilter);
+  const cloudMatch = useCloudMatcher();
   const charFilter = useFontStore((s) => s.charFilter);
   const charMatches = useFontStore((s) => s.charMatches);
   const sort = useFontStore((s) => s.sort);
@@ -144,10 +146,10 @@ function MainContent() {
     () =>
       selectVisibleFamilies({
         fonts, tags, collections, favorites, sessionActivated, lastImported, notes, search,
-        classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, charFilter, charMatches,
+        classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, cloudMatch, charFilter, charMatches,
         variableOnly, toggleableOnly, nav, sort,
       }),
-    [fonts, tags, collections, favorites, sessionActivated, lastImported, notes, search, classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, charFilter, charMatches, variableOnly, toggleableOnly, nav, sort],
+    [fonts, tags, collections, favorites, sessionActivated, lastImported, notes, search, classFilter, scriptFilter, formatFilter, featureFilter, sourceFilter, cloudMatch, charFilter, charMatches, variableOnly, toggleableOnly, nav, sort],
   );
 
   useEffect(() => {

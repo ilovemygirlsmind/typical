@@ -20,6 +20,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { springSnappy, springSoft } from "../design/springs";
 import { SIZES, useFontStore, type SortMode } from "../state/fontStore";
+import { useCloudStore } from "../state/cloudStore";
 import type { Classification, FontFormat } from "../lib/ipc";
 import { useLocalePref, useT, type TKey } from "../lib/i18n";
 
@@ -35,7 +36,9 @@ const SORT_KEYS: Record<SortMode, TKey> = {
 const FORMAT_FILTERS = ["otf", "ttf", "woff", "woff2"] as const;
 
 const FEATURE_FILTERS = ["swsh", "salt", "dlig", "smcp", "onum", "frac"] as const;
-const SOURCE_FILTERS = ["all", "system", "user"] as const;
+const SOURCE_FILTERS = ["all", "system", "user", "cloud", "repo", "local"] as const;
+/** Only offered while cloud sync is on: without it nothing is synced. */
+const SYNC_FILTERS: readonly string[] = ["cloud", "repo", "local"];
 
 function SortMenu() {
   const t = useT();
@@ -143,6 +146,7 @@ function FilterMenu() {
   const toggleFeature = useFontStore((s) => s.toggleFeature);
   const sourceFilter = useFontStore((s) => s.sourceFilter);
   const setSourceFilter = useFontStore((s) => s.setSourceFilter);
+  const syncOn = useCloudStore((s) => Boolean(s.info?.enabled));
   const charFilter = useFontStore((s) => s.charFilter);
   const charSearching = useFontStore((s) => s.charSearching);
   const setCharFilter = useFontStore((s) => s.setCharFilter);
@@ -174,7 +178,7 @@ function FilterMenu() {
     {
       id: "show",
       heading: t("filter.show"),
-      options: SOURCE_FILTERS.map((src) => ({
+      options: (syncOn ? SOURCE_FILTERS : SOURCE_FILTERS.filter((src) => !SYNC_FILTERS.includes(src))).map((src) => ({
         id: `src-${src}`,
         label: t(`source.${src}`),
         on: sourceFilter === src,
