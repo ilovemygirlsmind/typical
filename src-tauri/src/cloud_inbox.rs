@@ -190,6 +190,46 @@ pub fn unpack(zip: &Path, keep_static: bool) -> Result<Option<PathBuf>, String> 
     Ok(Some(target))
 }
 
+#[derive(serde::Serialize, Default, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CopyResult {
+    pub copied: usize,
+    /// Already there: a file of the same name and size in that family's folder.
+    pub already: usize,
+    pub errors: Vec<String>,
+}
+
+/// Copies font files into the cloud library, one folder per family, leaving the originals where
+/// they are. Used for fonts the operating system looks after, which can't be moved.
+pub fn copy_families(fonts: &Path, families: &[(String, Vec<String>)]) -> CopyResult {
+    let mut result = CopyResult::default();
+    for (family, paths) in families {
+        let dir = fonts.join(folder_name(family));
+        for path in paths {
+            let src = Path::new(path);
+            let (Some(name), Ok(meta)) = (src.file_name(), fs::metadata(src)) else {
+                result.errors.push(format!("couldn't read {path}"));
+                continue;
+            };
+            if inside(src, fonts) {
+                result.already += 1;
+                continue;
+            }
+            let dest = dir.join(name);
+            if fs::metadata(&dest).is_ok_and(|m| m.len() == meta.len()) {
+                result.already += 1;
+                continue;
+            }
+            let dest = if dest.exists() { unique(&dir, name) } else { dest };
+            match fs::create_dir_all(&dir).and_then(|()| fs::copy(src, &dest)) {
+                Ok(_) => result.copied += 1,
+                Err(e) => result.errors.push(format!("{path}: {e}")),
+            }
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -244,6 +284,23 @@ mod tests {
         write_zip(&photos, &[("a.jpg", b"x")]);
         assert_eq!(unpack(&photos, true).unwrap(), None);
         assert!(photos.exists() && !dir.join("Photos").exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn copies_into_a_folder_per_family_and_only_once() {
+        let dir = scratch("copy");
+        let fonts = dir.join("fonts");
+        let src = dir.join("windows");
+        fs::create_dir_all(&src).unwrap();
+        fs::write(src.join("frutiger.ttf"), b"abc").unwrap();
+        let families = vec![("12 Frutiger".to_string(), vec![src.join("frutiger.ttf").to_string_lossy().into_owned()])];
+        let first = copy_families(&fonts, &families);
+        assert_eq!((first.copied, first.already), (1, 0));
+        assert!(fonts.join("12 Frutiger").join("frutiger.ttf").exists());
+        assert!(src.join("frutiger.ttf").exists(), "the original stays");
+        let again = copy_families(&fonts, &families);
+        assert_eq!((again.copied, again.already), (0, 1));
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -332,6 +332,8 @@ export const ipc = {
   setPrefs: (prefs: Record<string, unknown>) => invoke<void>("set_prefs", { prefs }),
   fontsWithChar: (paths: string[], codepoint: number) =>
     invoke<string[]>("fonts_with_char", { paths, codepoint }),
+  copyToCloud: (families: [string, string[]][]) =>
+    invoke<{ copied: number; already: number; errors: string[] }>("copy_to_cloud", { families }),
   fontSampleChars: (path: string, faceIndex: number, max: number) =>
     invoke<string>("font_sample_chars", { path, faceIndex, max }),
   setUiScale: (scale: number | null) => invoke<number>("set_ui_scale", { scale }),

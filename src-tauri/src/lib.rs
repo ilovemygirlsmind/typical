@@ -211,6 +211,17 @@ async fn install_to_cloud(
 }
 
 #[tauri::command]
+async fn copy_to_cloud(
+    app: tauri::AppHandle,
+    families: Vec<(String, Vec<String>)>,
+) -> Result<cloud_inbox::CopyResult, String> {
+    let fonts = cloud_inbox::fonts_dir(&app).ok_or("cloud sync is off, so there is no cloud library to copy to")?;
+    tauri::async_runtime::spawn_blocking(move || cloud_inbox::copy_families(&fonts, &families))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn uninstall_font(store: State<Store>, path: String, family: String) -> Result<TrashEntry, String> {
     {
         let mut state = store.0.lock().map_err(|e| e.to_string())?;
@@ -1450,6 +1461,7 @@ pub fn run() {
             portable_dir,
             fonts_with_char,
             font_sample_chars,
+            copy_to_cloud,
             set_ui_scale,
             get_prefs,
             set_prefs,

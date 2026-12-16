@@ -966,5 +966,11 @@
   "drop.cloudSub": "Unpacks zips, then removes the originals",
   "settings.repoFolders_other": "{count} folders from followed repos",
   "settings.repoFoldersNote": "Managed in Repos",
-  "settings.libraryFolderSubCloud": "Where moved imports are stored. With cloud sync on, fonts dropped on the window go to your cloud library instead"
+  "settings.libraryFolderSubCloud": "Where moved imports are stored. With cloud sync on, fonts dropped on the window go to your cloud library instead",
+  "cloud.copy": "Copy to cloud library",
+  "cloud.copyCount_other": "Copy {count} families to cloud library",
+  "cloud.copied_other": "Copied {count} font files to your cloud library",
+  "cloud.copiedSub": "The original stays where it is",
+  "cloud.alreadyThere": "Already in your cloud library",
+  "cloud.copyFailed": "Couldn't copy to your cloud library"
 }

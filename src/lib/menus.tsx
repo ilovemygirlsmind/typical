@@ -1,6 +1,7 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
+  Cloud,
   Columns2,
   Copy,
   Plus,
@@ -27,6 +28,8 @@ import { ipc } from "./ipc";
 import { exportSpecimen } from "./specimen";
 import { STUDIO_URL, studioPaths } from "./studio";
 import { t } from "./i18n";
+import { cloudFontsDir, makeCloudMatcher } from "./cloud";
+import { useCloudStore } from "../state/cloudStore";
 
 export async function exportFamily(family: Family) {
   const dir = await open({
@@ -158,6 +161,38 @@ export async function exportFontList(families: Family[], title: string) {
   }
 }
 
+/** "Copy to cloud library", when sync is on; greyed out once every file is in it already. */
+function cloudCopyItem(families: Family[], label: string): MenuItem[] {
+  const cloud = useCloudStore.getState();
+  const dir = cloudFontsDir(cloud.info);
+  if (!dir) return [];
+  const match = makeCloudMatcher(dir, []);
+  const files = families.flatMap((f) => f.faces.filter((face) => !face.path.startsWith("http")));
+  return [
+    {
+      label,
+      icon: <Cloud size={14} strokeWidth={1.5} />,
+      disabled: files.length === 0 || files.every((face) => match(face.path) === "cloud"),
+      action: () => void copyToCloud(families),
+    },
+  ];
+}
+
+export async function copyToCloud(families: Family[]) {
+  const groups: [string, string[]][] = families.map((f) => [f.name, [...new Set(f.faces.map((face) => face.path))]]);
+  try {
+    const res = await ipc.copyToCloud(groups);
+    if (res.copied > 0) {
+      toast.success(t("cloud.copied", { count: res.copied }), t("cloud.copiedSub"));
+    } else if (res.errors.length === 0) {
+      toast.info(t("cloud.alreadyThere"));
+    }
+    for (const err of res.errors.slice(0, 3)) toast.error(t("cloud.copyFailed"), err);
+  } catch (e) {
+    toast.error(t("cloud.copyFailed"), String(e));
+  }
+}
+
 export function buildSelectionMenu(names: string[]): MenuItem[] {
   const s = useFontStore.getState();
   const familyMap = familiesFor(s.fonts, s.tags);
@@ -218,6 +253,7 @@ export function buildSelectionMenu(names: string[]): MenuItem[] {
       action: () => s.setBulkTagFor(names),
     },
     { kind: "separator" },
+    ...cloudCopyItem(families, t("cloud.copyCount", { count: n })),
     {
       label: t("menu.exportFamiliesCount", { count: n }),
       icon: <Download size={14} strokeWidth={1.5} />,
@@ -383,7 +419,7 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
         revealItemInDir(lead.path).catch((e) =>
           toast.error(t("toast.couldntOpenFileManager"), String(e)),
         ),
-    },
+    },    ...cloudCopyItem([family], t("cloud.copy")),
   ];
 
   if (canUninstall) {
