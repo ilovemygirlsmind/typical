@@ -158,25 +158,40 @@ export interface Maker {
   name: string;
   url: string | null;
   /** Where the name came from; "repo" means it is only the repo account's name. */
-  from: "hand" | "file" | "known" | "repo";
+  from: "hand" | "folder" | "file" | "known" | "repo";
+}
+
+/** The cloud library keeps downloads filed by who made them: fonts/foundries/<Maker>/<font>/.
+ *  A font in there is made by that folder's maker, whatever its file says. */
+export function foundryFolderMaker(paths: readonly string[], cloudFontsDir: string | null): string | null {
+  if (!cloudFontsDir) return null;
+  const base = `${cloudFontsDir.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()}/foundries/`;
+  for (const p of paths) {
+    const norm = p.replace(/\\/g, "/");
+    if (!norm.toLowerCase().startsWith(base)) continue;
+    const name = norm.slice(base.length).split("/")[0];
+    if (name && norm.slice(base.length).includes("/")) return name;
+  }
+  return null;
 }
 
 export function makerOf(
   family: { name: string; foundry: string | null; makerUrl?: string | null },
   manual: string | undefined,
   repoUrl: string | null,
+  folderMaker: string | null = null,
 ): Maker | null {
   const hand = parseManual(manual);
-  const fromFile = cleanMaker(family.foundry);
+  const fromFile = folderMaker ? null : cleanMaker(family.foundry);
   const known = knownMaker(family.name);
   const owner = repoOwner(repoUrl);
-  const name = hand?.name ?? fromFile ?? known ?? owner;
+  const name = hand?.name ?? folderMaker ?? fromFile ?? known ?? owner;
   if (!name) return null;
-  const from = hand ? "hand" : fromFile ? "file" : known ? "known" : "repo";
+  const from = hand ? "hand" : folderMaker ? "folder" : fromFile ? "file" : known ? "known" : "repo";
   const ownerPage = repoUrl?.match(/^https?:\/\/[^/]+\/[^/]+/i)?.[0] ?? null;
   const url =
     hand?.url ??
-    (hand ? null : fromFile ? siteUrl(family.makerUrl) : null) ??
+    (hand ? null : fromFile || folderMaker ? siteUrl(family.makerUrl) : null) ??
     SITES[makerKey(name)] ??
     (!hand && !fromFile && !knownMaker(family.name) ? ownerPage : null);
   return { name, url, from };

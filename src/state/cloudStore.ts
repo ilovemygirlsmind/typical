@@ -11,6 +11,8 @@ import {
 } from "../lib/sync/core";
 import { planChanges } from "../lib/sync/plan";
 import { parseRepoList } from "../lib/repoList";
+import { inFolder } from "../lib/folders";
+import { cloudFontsDir } from "../lib/cloud";
 import { toast } from "../design/primitives/Toast";
 import { t } from "../lib/i18n";
 import { useFontStore } from "./fontStore";
@@ -375,59 +377,83 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
 
   importList: async (text) => {
     if (get().importing) return;
-    const { collection, tag, urls } = parseRepoList(text);
-    if (urls.length === 0) {
+    const { sections, urls } = parseRepoList(text);
+    if (urls.length === 0 && sections.every((sec) => sec.folders.length === 0)) {
       toast.error(t("repos.importEmpty"));
       return;
     }
     const failures: { url: string; reason: string }[] = [];
-    const families = new Set<string>();
+    const familiesBySection = sections.map(() => new Set<string>());
     let added = 0;
     let already = 0;
-    set({ importing: { done: 0, total: urls.length, current: urls[0] }, importFailures: [] });
-    for (let i = 0; i < urls.length; i++) {
-      set({ importing: { done: i, total: urls.length, current: urls[i] } });
-      try {
-        const repo = await ipc.repoAdd(urls[i], null, "releases", false);
-        removedUrls.delete(repo.url);
-        putRepo(repo);
-        added++;
-        for (const f of repo.families) families.add(f);
-      } catch (e) {
-        const reason = String(e);
-        if (reason.includes("already followed")) {
-          already++;
-          const known = get().repos.find((r) => r.url.toLowerCase() === urls[i].toLowerCase());
-          for (const f of known?.families ?? []) families.add(f);
-        } else failures.push({ url: urls[i], reason });
+    let done = 0;
+    set({ importing: { done: 0, total: urls.length, current: urls[0] ?? "" }, importFailures: [] });
+    for (let si = 0; si < sections.length; si++) {
+      for (const url of sections[si].urls) {
+        set({ importing: { done, total: urls.length, current: url } });
+        done++;
+        try {
+          const repo = await ipc.repoAdd(url, null, "releases", false);
+          removedUrls.delete(repo.url);
+          putRepo(repo);
+          added++;
+          for (const f of repo.families) familiesBySection[si].add(f);
+        } catch (e) {
+          const reason = String(e);
+          if (reason.includes("already followed")) {
+            already++;
+            const known = get().repos.find((r) => r.url.toLowerCase() === url.toLowerCase());
+            for (const f of known?.families ?? []) familiesBySection[si].add(f);
+          } else failures.push({ url, reason });
+        }
       }
     }
     set({ importing: null, importFailures: failures });
     await refreshLibrary();
-    if (collection && families.size > 0) {
-      const fonts = useFontStore.getState();
-      const members = [...new Set([...(fonts.collections[collection] ?? []), ...families])];
-      try {
-        await ipc.setCollection(collection, members);
-        useFontStore.setState({ collections: { ...fonts.collections, [collection]: members } });
-      } catch {
-        // the fonts are still there; only the grouping was skipped
+
+    // "folder:" lines: the fonts already in those folders join the section's collection too.
+    const cloudDir = cloudFontsDir(get().info);
+    const fonts = useFontStore.getState().fonts;
+    sections.forEach((sec, si) => {
+      for (const folder of sec.folders) {
+        const full = /^([a-z]:[\\/]|[\\/])/i.test(folder)
+          ? folder
+          : cloudDir
+            ? `${cloudDir}${cloudDir.includes("\\") ? "\\" : "/"}${folder.replace(/[\\/]/g, cloudDir.includes("\\") ? "\\" : "/")}`
+            : null;
+        if (!full) continue;
+        for (const f of fonts) if (inFolder(f.path, full)) familiesBySection[si].add(f.family);
       }
-    }
-    const cleanTag = tag?.trim().toLowerCase();
-    if (cleanTag && families.size > 0) {
-      const tags = { ...useFontStore.getState().tags };
-      for (const family of families) {
-        const have = tags[family] ?? [];
-        if (have.includes(cleanTag)) continue;
+    });
+
+    for (let si = 0; si < sections.length; si++) {
+      const { collection, tag } = sections[si];
+      const families = familiesBySection[si];
+      if (collection && families.size > 0) {
+        const store = useFontStore.getState();
+        const members = [...new Set([...(store.collections[collection] ?? []), ...families])];
         try {
-          await ipc.setTags(family, [...have, cleanTag]);
-          tags[family] = [...have, cleanTag];
+          await ipc.setCollection(collection, members);
+          useFontStore.setState({ collections: { ...store.collections, [collection]: members } });
         } catch {
-          // the font is still there; only its tag was skipped
+          // the fonts are still there; only the grouping was skipped
         }
       }
-      useFontStore.setState({ tags });
+      const cleanTag = tag?.trim().toLowerCase();
+      if (cleanTag && families.size > 0) {
+        const tags = { ...useFontStore.getState().tags };
+        for (const family of families) {
+          const have = tags[family] ?? [];
+          if (have.includes(cleanTag)) continue;
+          try {
+            await ipc.setTags(family, [...have, cleanTag]);
+            tags[family] = [...have, cleanTag];
+          } catch {
+            // the font is still there; only its tag was skipped
+          }
+        }
+        useFontStore.setState({ tags });
+      }
     }
     scheduleSync(0);
     const summary = t("repos.importSummary", { added, already, failed: failures.length });

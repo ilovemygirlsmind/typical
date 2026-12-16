@@ -281,7 +281,30 @@ test("a repo list file gives a collection name and de-duplicated addresses", () 
   );
   assert.equal(list.collection, "Use & Modify");
   assert.deepEqual(list.urls, ["https://github.com/rsms/inter", "owner/font", "https://gitlab.com/velvetyne/Avara"]);
-  assert.deepEqual(parseRepoList("\n\n"), { collection: null, tag: null, urls: [] });
+  const empty = parseRepoList("\n\n");
+  assert.deepEqual([empty.collection, empty.tag, empty.urls], [null, null, []]);
+});
+
+test("a list can hold a section per collection, with folders of downloaded fonts", () => {
+  const list = parseRepoList(
+    [
+      "# collection: Velvetyne",
+      "https://gitlab.com/velvetyne/bluu",
+      "folder: foundries/Velvetyne",
+      "# collection: Peter Wiegel",
+      "# tag: blackletter",
+      "folder: foundries/Peter Wiegel",
+    ].join("\n"),
+  );
+  assert.equal(list.collection, "Velvetyne");
+  assert.deepEqual(list.urls, ["https://gitlab.com/velvetyne/bluu"]);
+  assert.deepEqual(
+    list.sections.map((s) => [s.collection, s.tag, s.urls.length, s.folders]),
+    [
+      ["Velvetyne", null, 1, ["foundries/Velvetyne"]],
+      ["Peter Wiegel", "blackletter", 0, ["foundries/Peter Wiegel"]],
+    ],
+  );
 });
 
 test("a list can name a tag for its fonts", () => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanMaker, formatManual, knownMaker, makerKey, makerOf, parseManual, repoOwner, siteUrl } from "../src/lib/makers.ts";
+import { cleanMaker, formatManual, foundryFolderMaker, knownMaker, makerKey, makerOf, parseManual, repoOwner, siteUrl } from "../src/lib/makers.ts";
 
 test("makers from font files are tidied so one maker reads one way", () => {
   assert.equal(cleanMaker("VTF"), "Velvetyne");
@@ -66,4 +66,14 @@ test("a hand-set maker keeps its site on a second line", () => {
 
 test("filter keys ignore case and accents", () => {
   assert.equal(makerKey("Erwan Le Rétif"), makerKey("erwan le retif"));
+});
+
+test("a font filed under fonts/foundries/<Maker>/ is made by that maker", () => {
+  const cloud = "C:\\Users\\S\\Dropbox\\Typical\\fonts";
+  const path = "C:\\Users\\S\\Dropbox\\Typical\\fonts\\foundries\\Peter Wiegel\\Fibel\\Fibel.ttf";
+  assert.equal(foundryFolderMaker([path], cloud), "Peter Wiegel");
+  assert.equal(foundryFolderMaker(["C:\\Other\\x.ttf"], cloud), null);
+  assert.equal(foundryFolderMaker([path], null), null);
+  const m = makerOf({ name: "Fibel Nord", foundry: "Peter Wioegel", makerUrl: null }, undefined, null, "Peter Wiegel");
+  assert.deepEqual(m, { name: "Peter Wiegel", url: "http://www.peter-wiegel.de", from: "folder" });
 });

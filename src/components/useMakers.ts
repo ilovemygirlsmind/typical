@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { repoOf } from "../lib/cloud";
-import { makerOf, type Maker } from "../lib/makers";
+import { cloudFontsDir, repoOf } from "../lib/cloud";
+import { foundryFolderMaker, makerOf, type Maker } from "../lib/makers";
 import { useCloudStore } from "../state/cloudStore";
 import { useFontStore, type Family } from "../state/fontStore";
 
@@ -8,6 +8,7 @@ import { useFontStore, type Family } from "../state/fontStore";
 export function useMakerOf(): (family: Family) => Maker | null {
   const makers = useFontStore((s) => s.makers);
   const repos = useCloudStore((s) => s.repos);
+  const cloudDir = cloudFontsDir(useCloudStore((s) => s.info));
   return useMemo(() => {
     const cache = new Map<Family, Maker | null>();
     return (family: Family) => {
@@ -16,9 +17,15 @@ export function useMakerOf(): (family: Family) => Maker | null {
         family.faces.map((f) => f.path),
         repos,
       );
-      const maker = makerOf(family, makers[family.name], repo && !repo.local ? repo.url : null);
+      const paths = family.faces.map((f) => f.path);
+      const maker = makerOf(
+        family,
+        makers[family.name],
+        repo && !repo.local ? repo.url : null,
+        foundryFolderMaker(paths, cloudDir),
+      );
       cache.set(family, maker);
       return maker;
     };
-  }, [makers, repos]);
+  }, [makers, repos, cloudDir]);
 }
