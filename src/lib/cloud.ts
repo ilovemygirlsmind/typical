@@ -13,15 +13,31 @@ export function cloudFontsDir(info: { enabled: boolean; dir: string | null } | n
   return `${info.dir.replace(/[\\/]+$/, "")}${sep}fonts`;
 }
 
+/** Finds which of many folders holds a path by looking up the path's own parent folders, so the
+ *  cost doesn't grow with the number of folders (a library can follow hundreds of repos). */
+function folderIndex<T>(entries: readonly (readonly [string, T])[]): (path: string) => T | null {
+  const map = new Map<string, T>();
+  for (const [dir, value] of entries) if (!map.has(norm(dir))) map.set(norm(dir), value);
+  return (path: string) => {
+    if (map.size === 0) return null;
+    let p = norm(path);
+    for (let cut = p.lastIndexOf("/"); cut > 0; cut = p.lastIndexOf("/")) {
+      p = p.slice(0, cut);
+      const hit = map.get(p);
+      if (hit !== undefined) return hit;
+    }
+    return null;
+  };
+}
+
 /** Sorts font paths into the cloud library, a followed repo, or neither. Paths are compared
  *  ignoring letter case and slash direction, as Windows and macOS treat them. */
 export function makeCloudMatcher(cloudDir: string | null, repoDirs: readonly string[]) {
   const cloud = cloudDir ? `${norm(cloudDir)}/` : null;
-  const repos = cloudDir ? repoDirs.map((d) => `${norm(d)}/`) : [];
+  const inRepo = folderIndex(cloudDir ? repoDirs.map((d) => [d, true] as const) : []);
   return (path: string): CloudKind | null => {
-    const p = norm(path);
-    if (cloud && p.startsWith(cloud)) return "cloud";
-    if (repos.some((d) => p.startsWith(d))) return "repo";
+    if (cloud && norm(path).startsWith(cloud)) return "cloud";
+    if (inRepo(path)) return "repo";
     return null;
   };
 }
@@ -54,12 +70,18 @@ export function repoStatus(repo: {
   return "current";
 }
 
+const repoIndexes = new WeakMap<readonly object[], (path: string) => unknown>();
+
 /** The repo whose fonts folder holds one of `paths`, if any. */
 export function repoOf<R extends { fontsDir: string }>(paths: readonly string[], repos: readonly R[]): R | null {
-  const dirs = repos.map((r) => ({ r, dir: `${norm(r.fontsDir)}/` }));
+  let find = repoIndexes.get(repos) as ((path: string) => R | null) | undefined;
+  if (!find) {
+    find = folderIndex(repos.map((r) => [r.fontsDir, r] as const));
+    repoIndexes.set(repos, find);
+  }
   for (const p of paths) {
-    const hit = dirs.find(({ dir }) => norm(p).startsWith(dir));
-    if (hit) return hit.r;
+    const hit = find(p);
+    if (hit) return hit;
   }
   return null;
 }

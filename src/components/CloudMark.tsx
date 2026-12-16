@@ -5,10 +5,20 @@ import { useT } from "../lib/i18n";
 import { since } from "../lib/since";
 import { useCloudStore } from "../state/cloudStore";
 
+// One matcher for every card, rebuilt only when the cloud folder or the followed repos' folders
+// change (not on every repo status check).
+let sharedMatcher: { key: string; fn: ReturnType<typeof makeCloudMatcher> } | null = null;
+
 export function useCloudMatcher() {
-  const info = useCloudStore((s) => s.info);
-  const repos = useCloudStore((s) => s.repos);
-  return useMemo(() => makeCloudMatcher(cloudFontsDir(info), repos.map((r) => r.fontsDir)), [info, repos]);
+  const cloudDir = useCloudStore((s) => cloudFontsDir(s.info));
+  const dirs = useCloudStore((s) => s.repos.map((r) => r.fontsDir).join("\n"));
+  return useMemo(() => {
+    const key = `${cloudDir ?? ""}\n${dirs}`;
+    if (sharedMatcher?.key !== key) {
+      sharedMatcher = { key, fn: makeCloudMatcher(cloudDir, dirs ? dirs.split("\n") : []) };
+    }
+    return sharedMatcher.fn;
+  }, [cloudDir, dirs]);
 }
 
 /** A small mark after a family's name when its files reach every computer that syncs: a cloud
