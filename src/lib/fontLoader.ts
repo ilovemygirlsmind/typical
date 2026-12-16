@@ -86,7 +86,9 @@ export function useOwnText(fontFamily: string | null, face: ZFontFace | null, te
     };
   }, [empty, face, key]);
   if (!empty) return text;
-  return ownSamples.get(key) || text;
+  const own = ownSamples.get(key);
+  // Symbols and icons read better with a little air between them than packed edge to edge.
+  return own ? Array.from(own).join(" ") : text;
 }
 
 function systemSources(face: ZFontFace): string {

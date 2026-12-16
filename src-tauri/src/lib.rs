@@ -626,7 +626,12 @@ fn sample_chars(face: &ttf_parser::Face, max: usize) -> String {
                     return;
                 }
                 if let Some(c) = char::from_u32(cp) {
-                    if !c.is_control() && !c.is_whitespace() && sub.glyph_index(cp).is_some_and(|g| g.0 != 0) {
+                    // Skip characters whose glyph draws nothing: icon fonts map whole runs of
+                    // ordinary codepoints to empty glyphs, which only push the icons along.
+                    let drawn = sub
+                        .glyph_index(cp)
+                        .is_some_and(|g| g.0 != 0 && face.glyph_bounding_box(g).is_some());
+                    if !c.is_control() && !c.is_whitespace() && drawn {
                         found.push(c);
                     }
                 }
@@ -1507,3 +1512,15 @@ pub fn run() {
             }
         });
 }
+
+#[cfg(test)]
+mod sample_chars_tests {
+    #[test]
+    fn leaves_out_characters_whose_glyph_draws_nothing() {
+        // Two blank glyphs on A and B, two drawn ones in the private use area, like an icon font.
+        let data = include_bytes!("testdata/icon-test.ttf");
+        let face = ttf_parser::Face::parse(data, 0).unwrap();
+        assert_eq!(super::sample_chars(&face, 10), "\u{f000}\u{f001}");
+    }
+}
+
