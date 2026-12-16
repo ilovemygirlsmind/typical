@@ -1,12 +1,14 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertTriangle, ChevronRight, Lock, Star } from "lucide-react";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, springSoft, staggerDelay } from "../design/springs";
 import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
+import { openTagChipMenu } from "./TagColorPicker";
+import { tagColor } from "../lib/tagColors";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
 import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
@@ -154,6 +156,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const cover = useFontStore((s) => s.covers[family.name]);
   const collections = useFontStore((s) => s.collections);
   const setNav = useFontStore((s) => s.setNav);
+  const tagColors = useFontStore((s) => s.tagColors);
   const inCollections = useMemo(
     () =>
       Object.keys(collections)
@@ -240,12 +243,14 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
               <button
                 key={tag}
                 className="collection-chip tag-chip"
+                style={{ "--tag": tagColor(tag, tagColors) } as CSSProperties}
                 title={tag}
                 aria-label={t("card.openTag", { tag })}
                 onClick={(e) => {
                   e.stopPropagation();
                   setNav({ kind: "tag", tag });
                 }}
+                onContextMenu={(e) => openTagChipMenu(e, tag)}
               >
                 {tag}
               </button>

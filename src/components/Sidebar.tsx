@@ -13,6 +13,7 @@ import { folderGroups, folderLabel, inFolder } from "../lib/folders";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { toast } from "../design/primitives/Toast";
 import { t as translate, useT, type TKey } from "../lib/i18n";
+import { tagColor } from "../lib/tagColors";
 
 function navKey(n: Nav): string {
   if (n.kind === "tag") return `tag:${n.tag}`;
@@ -317,6 +318,7 @@ export function Sidebar() {
     (f) => f.faces.length > 0 && f.faces.every((face) => face.source === "system"),
   ).length;
   const tagCounts = allTags(tags);
+  const tagColors = useFontStore((s) => s.tagColors);
   const folderCounts = new Map(
     plainDirs.map((dir) => [
       dir,
@@ -566,12 +568,16 @@ export function Sidebar() {
             <NavRow
               key={tag}
               nav={{ kind: "tag", tag }}
-              icon={<Tag size={15} strokeWidth={1.5} />}
+              icon={<span className="nav-tag-dot" style={{ background: tagColor(tag, tagColors) }} aria-hidden="true" />}
               label={tag}
               count={count}
               index={i++}
               onContextMenu={(e) =>
                 openContextMenu(e, [
+                  {
+                    label: translate("menu.tagColour"),
+                    action: () => useFontStore.getState().setEditTagColor({ tag, x: e.clientX, y: e.clientY }),
+                  },
                   {
                     label: translate("menu.removeTagEverywhere", { tag }),
                     danger: true,

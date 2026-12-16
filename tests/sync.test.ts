@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   emptyCuration,
+  flatten,
+  inflate,
   syncStep,
   type Curation,
   type DeviceDoc,
@@ -312,4 +314,10 @@ test("a list can name a tag for its fonts", () => {
   assert.equal(list.collection, "Use & Modify");
   assert.equal(list.tag, "Libre picks");
   assert.equal(parseRepoList("owner/font\n").tag, null);
+});
+
+test("tag colours chosen by hand travel with the library", () => {
+  const c = { ...emptyCuration(), tagColors: { display: "#f472b6" } };
+  const back = inflate(Object.fromEntries(Object.entries(flatten(c)).map(([k, v]) => [k, { v, t: "1" }])));
+  assert.deepEqual(back.tagColors, { display: "#f472b6" });
 });

@@ -19,6 +19,7 @@ import { OnlineView } from "./components/OnlineView";
 import { ReposView } from "./components/ReposView";
 import { useCloudStore } from "./state/cloudStore";
 import { checkForUpdate } from "./lib/updater";
+import { TagColorPicker } from "./components/TagColorPicker";
 import { AboutView } from "./components/AboutView";
 import { WaterfallView } from "./components/WaterfallView";
 import { CompareOverlay } from "./components/CompareOverlay";
@@ -363,6 +364,11 @@ export default function App() {
         st.setHelpOpen(!st.helpOpen);
       }
 
+      if ((e.key === "u" || e.key === "U") && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        void checkForUpdate(true);
+      }
+
       if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         const st = useFontStore.getState();
@@ -505,6 +511,7 @@ export default function App() {
       <BulkTagPrompt />
       <Onboarding />
       <ContextMenuHost />
+      <TagColorPicker />
       <DuplicateDialog />
       <Toaster />
       <ResizeGrips />

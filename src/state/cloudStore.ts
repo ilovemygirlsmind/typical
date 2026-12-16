@@ -105,6 +105,7 @@ function localCuration(base: Flat | null): Curation {
     favorites: s.favorites,
     notes: s.notes,
     makers: s.makers,
+    tagColors: s.tagColors,
     repos,
   };
 }
@@ -134,6 +135,9 @@ async function applyMerged(local: Curation, merged: Curation) {
     notes: merged.notes,
     makers: merged.makers,
   });
+  if (JSON.stringify(merged.tagColors ?? {}) !== JSON.stringify(useFontStore.getState().tagColors)) {
+    useFontStore.getState().setTagColors(merged.tagColors ?? {});
+  }
 
   const repos = useCloudStore.getState().repos;
   const byUrl = new Map(repos.filter((r) => !r.local).map((r) => [r.url, r]));
@@ -302,7 +306,8 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
         s.collections !== prev.collections ||
         s.favorites !== prev.favorites ||
         s.notes !== prev.notes ||
-        s.makers !== prev.makers
+        s.makers !== prev.makers ||
+        s.tagColors !== prev.tagColors
       ) {
         scheduleSync();
       }

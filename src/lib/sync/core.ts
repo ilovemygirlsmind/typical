@@ -21,6 +21,8 @@ export interface Curation {
   /** Who made a family, where set by hand. */
   makers: Record<string, string>;
   repos: Record<string, RepoSpec>;
+  /** Tag colours chosen by hand (hex). */
+  tagColors?: Record<string, string>;
 }
 
 export interface Entry {
@@ -49,6 +51,7 @@ export const emptyCuration = (): Curation => ({
   notes: {},
   makers: {},
   repos: {},
+  tagColors: {},
 });
 
 export function flatten(c: Curation): Flat {
@@ -66,6 +69,9 @@ export function flatten(c: Curation): Flat {
   }
   for (const [family, maker] of Object.entries(c.makers ?? {})) {
     if (maker.trim()) flat[key("w", family)] = maker;
+  }
+  for (const [tag, color] of Object.entries(c.tagColors ?? {})) {
+    if (color.trim()) flat[key("k", tag)] = color;
   }
   for (const [url, spec] of Object.entries(c.repos ?? {})) {
     flat[key("r", url)] = JSON.stringify({
@@ -107,6 +113,9 @@ export function inflate(entries: Record<string, Entry>): Curation {
         break;
       case "w":
         c.makers[parts[1]] = v;
+        break;
+      case "k":
+        (c.tagColors ??= {})[parts[1]] = v;
         break;
       case "r":
         try {

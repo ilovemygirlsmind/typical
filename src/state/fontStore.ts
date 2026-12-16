@@ -119,6 +119,10 @@ interface FontStore {
   makerFilter: string[];
   /** The family whose maker field should open for editing (from "Set maker…"). */
   editMakerFor: string | null;
+  /** Tag colours chosen by hand (hex), kept in prefs and synced. */
+  tagColors: Record<string, string>;
+  /** The tag whose colour is being edited, and where its picker opens. */
+  editTagColor: { tag: string; x: number; y: number } | null;
   covers: Record<string, string>;
   trash: TrashEntry[];
   panelWidth: number;
@@ -315,6 +319,9 @@ interface FontStore {
   setGlyphSize: (px: number) => void;
   setPreviewUppercase: (on: boolean) => void;
   setEvenSpacing: (on: boolean) => void;
+  setTagColor: (tag: string, color: string | null) => void;
+  setTagColors: (colors: Record<string, string>) => void;
+  setEditTagColor: (edit: { tag: string; x: number; y: number } | null) => void;
   setSort: (s: SortMode) => void;
   setSearch: (s: string) => void;
   toggleClassFilter: (c: Classification) => void;
@@ -375,6 +382,7 @@ function persistPrefs(get: () => FontStore) {
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
       evenSpacing: s.evenSpacing,
+      tagColors: s.tagColors,
       sort: s.sort,
       panelWidth: s.panelWidth,
       motionPref: s.motionPref,
@@ -410,6 +418,8 @@ export const useFontStore = create<FontStore>((set, get) => ({
   makers: {},
   makerFilter: [],
   editMakerFor: null,
+  tagColors: {},
+  editTagColor: null,
   covers: {},
   trash: [],
   panelWidth: 348,
@@ -516,6 +526,8 @@ export const useFontStore = create<FontStore>((set, get) => ({
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
         evenSpacing: prefs.evenSpacing === true,
+        tagColors:
+          prefs.tagColors && typeof prefs.tagColors === "object" ? (prefs.tagColors as Record<string, string>) : {},
         sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
@@ -1816,6 +1828,18 @@ export const useFontStore = create<FontStore>((set, get) => ({
     set({ evenSpacing });
     persistPrefs(get);
   },
+  setTagColor: (tag, color) => {
+    const next = { ...get().tagColors };
+    if (color) next[tag] = color;
+    else delete next[tag];
+    set({ tagColors: next });
+    persistPrefs(get);
+  },
+  setTagColors: (tagColors) => {
+    set({ tagColors });
+    persistPrefs(get);
+  },
+  setEditTagColor: (editTagColor) => set({ editTagColor }),
   setSort: (sort) => {
     set({ sort });
     persistPrefs(get);

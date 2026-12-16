@@ -4,7 +4,9 @@ import { AlertTriangle, Copy, GitBranch, Download, ExternalLink, FolderOpen, Gri
 import { formatManual, makerKey, parseManual } from "../lib/makers";
 import { useMakerOf } from "./useMakers";
 import { useCloudMatcher } from "./CloudMark";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { openTagChipMenu } from "./TagColorPicker";
+import { tagColor } from "../lib/tagColors";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { panelExit, spring, springSoft } from "../design/springs";
 import { useFontCss, formatBytes, pathBasename } from "../lib/fontLoader";
@@ -499,6 +501,7 @@ function LicenseSection({ license, licenseUrl }: { license: string | null; licen
 function TagEditor({ family, tags }: { family: string; tags: string[] }) {
   const t = useT();
   const setFamilyTags = useFontStore((s) => s.setFamilyTags);
+  const tagColors = useFontStore((s) => s.tagColors);
   const [draft, setDraft] = useState("");
 
   const add = () => {
@@ -517,6 +520,8 @@ function TagEditor({ family, tags }: { family: string; tags: string[] }) {
           <motion.span
             key={tag}
             className="tag-chip"
+            style={{ "--tag": tagColor(tag, tagColors) } as CSSProperties}
+            onContextMenu={(e) => openTagChipMenu(e, tag)}
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.85 }}

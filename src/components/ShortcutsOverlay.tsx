@@ -22,6 +22,7 @@ const SECTIONS: [TKey, [string[], TKey][]][] = [
     "sc.navigate",
     [
       [["Ctrl", "K"], "sc.palette"],
+      [["Ctrl", "U"], "sc.checkUpdates"],
       [["/"], "sc.focusSearch"],
       [["↑", "↓", "←", "→"], "sc.move"],
       [["Home", "End"], "sc.firstLast"],

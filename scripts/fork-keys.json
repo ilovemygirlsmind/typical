@@ -187,5 +187,9 @@
   "filter.showAllMakers": "Show all {count}",
   "filter.makerFromRepo": "The name of the repo's account; set the maker by hand to name them properly",
   "top.evenSpacing": "Even spacing",
-  "top.evenSpacingHint": "Even spacing: respace previews from the letters' shapes, like optical kerning (the font file isn't changed)"
+  "top.evenSpacingHint": "Even spacing: respace previews from the letters' shapes, like optical kerning (the font file isn't changed)",
+  "sc.checkUpdates": "Check for updates",
+  "menu.tagColour": "Tag colour…",
+  "tagColour.title": "Colour for “{tag}”",
+  "tagColour.auto": "Use automatic colour"
 }
