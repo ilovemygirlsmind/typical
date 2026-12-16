@@ -3,6 +3,7 @@ mod adobe;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod aliases;
 mod cloud_cmds;
+mod cloud_inbox;
 mod gitfonts;
 mod sync;
 mod affinity;
@@ -107,6 +108,9 @@ async fn install_fonts(
     existing: Vec<String>,
     mode: String,
 ) -> Result<installer::InstallResult, String> {
+    if mode == "cloud" {
+        return install_to_cloud(app, store, paths, existing).await;
+    }
     let mode = installer::InstallMode::parse(&mode)?;
     let (library_dir, keep_static) = {
         let state = store.0.lock().map_err(|e| e.to_string())?;
@@ -138,6 +142,69 @@ async fn install_fonts(
         }
     }
     for face in &mut result.installed {
+        face.active = auto;
+    }
+    Ok(result)
+}
+
+/// Files dropped fonts into the cloud library's `fonts/` folder: a zip or folder into a folder
+/// named after it, loose font files at the top. The fonts then show up through the folder like
+/// any other watched font, on this computer and every other one.
+async fn install_to_cloud(
+    app: tauri::AppHandle,
+    store: State<'_, Store>,
+    paths: Vec<String>,
+    existing: Vec<String>,
+) -> Result<installer::InstallResult, String> {
+    let fonts = cloud_inbox::fonts_dir(&app).ok_or("cloud sync is off, so there is no cloud library to add to")?;
+    let keep_static = store.0.lock().map_err(|e| e.to_string())?.keep_static_styles;
+    let mut known: std::collections::HashSet<String> = existing.into_iter().collect();
+    let task_app = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let mut all = installer::InstallResult::default();
+        for path in paths {
+            let p = std::path::PathBuf::from(&path);
+            let target = if p.is_dir() || cloud_inbox::is_zip(&p) {
+                let name = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                fonts.join(cloud_inbox::folder_name(&name))
+            } else {
+                fonts.clone()
+            };
+            let one = installer::install(&task_app, vec![path], &known, installer::InstallMode::Move, &target, keep_static);
+            known.extend(one.installed.iter().map(installer::dup_key));
+            // The fonts have been moved out of a dropped zip; the zip itself goes too.
+            if cloud_inbox::is_zip(&p) && one.errors.is_empty() && !(one.installed.is_empty() && one.duplicates.is_empty()) {
+                let _ = trash::delete(&p);
+            }
+            all.installed.extend(one.installed);
+            all.errors.extend(one.errors);
+            all.duplicates.extend(one.duplicates);
+            all.folders.extend(one.folders);
+            all.skipped_static.extend(one.skipped_static);
+            for f in one.families {
+                if !all.families.contains(&f) {
+                    all.families.push(f);
+                }
+            }
+        }
+        all
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let mut result = result;
+    let auto = {
+        let mut state = store.0.lock().map_err(|e| e.to_string())?;
+        let auto = state.auto_activate_imports && result.installed.len() < 64;
+        for face in &result.installed {
+            let _ = activation::sync(&mut state, &face.path, auto);
+        }
+        let _ = store::save(&state);
+        auto
+    };
+    for face in &mut result.installed {
+        if let Some(parent) = std::path::Path::new(&face.path).parent() {
+            allow_dir(&app, parent);
+        }
         face.active = auto;
     }
     Ok(result)
@@ -828,6 +895,7 @@ pub(crate) fn dirs_changed(app: &tauri::AppHandle) {
     };
     allow_previews(app, &extra);
     let _ = apply_watch(app, watch, &extra);
+    cloud_inbox::kick(app);
 }
 
 fn allow_dir(app: &tauri::AppHandle, dir: &std::path::Path) {
@@ -1318,6 +1386,7 @@ pub fn run() {
             if watch_enabled {
                 let _ = apply_watch(app.handle(), true, &extra_dirs);
             }
+            cloud_inbox::kick(app.handle());
             cloud_cmds::watch_local_projects(app.handle().clone());
             if !cfg!(target_os = "linux") {
                 let affinity_app = app.handle().clone();

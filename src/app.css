@@ -316,6 +316,48 @@ html.is-col-resizing * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A label followed by a mark (the cloud on synced folders): the text shortens, the mark stays. */
+.nav-label-marked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.nav-label-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fonts and folders that reach every computer that syncs. Blue, apart from the purple accent,
+   so it doesn't read as selection or as a collection badge. */
+.cloud-mark {
+  --cloud-blue: #4ea2f5;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--cloud-blue);
+  vertical-align: middle;
+}
+:root[data-theme="light"] .cloud-mark {
+  --cloud-blue: #1f74d1;
+}
+.cloud-mark svg {
+  display: block;
+}
+.cloud-mark.is-partial {
+  opacity: 0.45;
+}
+.card-head .cloud-mark {
+  margin-left: -5px;
+}
+.row-name .cloud-mark {
+  margin-left: 6px;
+  margin-top: -2px;
+}
 .nav-kbd {
   position: relative;
   z-index: 1;
@@ -4875,6 +4917,33 @@ h2.detail-title.copy-name {
   font-size: var(--fs-11);
   font-weight: 500;
   color: var(--text-tertiary);
+}
+.set-folder-group {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--t-quick) ease;
+}
+.set-folder-group:hover {
+  background: color-mix(in srgb, var(--text-primary) 3%, var(--field-bg));
+}
+.set-folder-chevron {
+  flex-shrink: 0;
+  transition: transform var(--t-quick) ease;
+}
+.set-folder-chevron.is-open {
+  transform: rotate(90deg);
+}
+.set-folder-note {
+  flex-shrink: 0;
+  padding-right: 4px;
+  font-size: var(--fs-11);
+  color: var(--text-tertiary);
+}
+/* Repo folders, shown when their row is opened. Read-only: Repos looks after them. */
+.set-folder-sub {
+  margin-left: 18px;
+  min-height: 30px;
 }
 .set-editor {
   display: flex;

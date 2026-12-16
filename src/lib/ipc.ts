@@ -198,7 +198,7 @@ export interface AffinityConnection {
   error: string | null;
 }
 
-export type InstallMode = "link" | "move";
+export type InstallMode = "link" | "move" | "cloud";
 
 export interface SyncInfo {
   deviceId: string;

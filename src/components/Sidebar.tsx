@@ -1,10 +1,11 @@
 import { motion } from "motion/react";
-import { ChevronDown, Clock, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, GitBranch, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, Power, PowerOff, Star, Tag, Trash2 } from "lucide-react";
+import { ChevronDown, Clock, Cloud, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, GitBranch, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, Power, PowerOff, Star, Tag, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spring, springSoft, staggerDelay } from "../design/springs";
 import { allTags, familiesFor, useFontStore, type Family, type Nav } from "../state/fontStore";
 import { useCloudStore } from "../state/cloudStore";
+import { cloudFontsDir } from "../lib/cloud";
 import { mergeOrder, SIDEBAR_DEFAULT_WIDTH } from "../lib/sidebarLayout";
 import { useReorder } from "../lib/useReorder";
 import { exportCollection, exportFontList } from "../lib/menus";
@@ -28,6 +29,7 @@ function NavRow({
   count,
   index,
   title,
+  mark,
   onContextMenu,
 }: {
   nav: Nav;
@@ -36,6 +38,8 @@ function NavRow({
   count?: number;
   index: number;
   title?: string;
+  /** Shown right after the label, such as the cloud on synced folders. */
+  mark?: React.ReactNode;
   onContextMenu?: (e: React.MouseEvent) => void;
 }) {
   const current = useFontStore((s) => s.nav);
@@ -56,9 +60,28 @@ function NavRow({
         <motion.span className="nav-pill" layoutId="nav-pill" transition={spring} />
       )}
       <span className="nav-icon">{icon}</span>
-      <span className="nav-label">{label}</span>
+      {mark ? (
+        <span className="nav-label nav-label-marked">
+          <span className="nav-label-text">{label}</span>
+          {mark}
+        </span>
+      ) : (
+        <span className="nav-label">{label}</span>
+      )}
       {count !== undefined && <span className="nav-count tabular">{count}</span>}
     </motion.button>
+  );
+}
+
+const sameFolder = (a: string, b: string) =>
+  a.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() === b.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+
+/** The same cloud as on font cards, for the sidebar rows whose fonts reach every computer. */
+function SyncedMark({ label }: { label: string }) {
+  return (
+    <span className="cloud-mark" title={label} aria-label={label} role="img">
+      <Cloud size={12} strokeWidth={2} />
+    </span>
   );
 }
 
@@ -244,7 +267,13 @@ export function Sidebar() {
   // Folders that belong to followed repos are tucked under one row so they don't bury the user's own.
   const repoFontDirs = useCloudStore((s) => s.repos.map((r) => r.fontsDir).join("\n"));
   const repoDirSet = new Set(repoFontDirs ? repoFontDirs.split("\n") : []);
-  const plainDirs = extraDirs.filter((d) => !repoDirSet.has(d));
+  // The cloud library's folder is named "fonts" on disk; it is listed first, by what it is.
+  const cloudInfo = useCloudStore((s) => s.info);
+  const cloudDir = cloudFontsDir(cloudInfo);
+  const isCloudDir = (dir: string) => cloudDir !== null && sameFolder(dir, cloudDir);
+  const plainDirs = extraDirs
+    .filter((d) => !repoDirSet.has(d))
+    .sort((a, b) => Number(isCloudDir(b)) - Number(isCloudDir(a)));
   const repoDirs = extraDirs.filter((d) => repoDirSet.has(d));
   const [repoFoldersPref, setRepoFoldersPref] = useState(() => {
     try {
@@ -384,7 +413,8 @@ export function Sidebar() {
         key={dir}
         nav={{ kind: "folder", path: dir }}
         icon={<Folder size={15} strokeWidth={1.5} />}
-        label={folderLabel(dir)}
+        label={isCloudDir(dir) ? t("cloud.libraryName") : folderLabel(dir)}
+        mark={isCloudDir(dir) ? <SyncedMark label={t("cloud.folderHint")} /> : undefined}
         title={dir}
         count={folderCounts.get(dir) ?? 0}
         index={i++}
@@ -584,7 +614,14 @@ export function Sidebar() {
             <span className={`nav-icon nav-group-chevron ${repoFoldersOpen ? "" : "is-closed"}`}>
               <ChevronDown size={15} strokeWidth={1.5} />
             </span>
-            <span className="nav-label">{t("side.repoFolders")}</span>
+            {cloudDir ? (
+              <span className="nav-label nav-label-marked">
+                <span className="nav-label-text">{t("side.repoFolders")}</span>
+                <SyncedMark label={t("cloud.reposHint")} />
+              </span>
+            ) : (
+              <span className="nav-label">{t("side.repoFolders")}</span>
+            )}
             <span className="nav-count tabular">{repoDirs.length}</span>
           </button>
         )}

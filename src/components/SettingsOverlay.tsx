@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BookOpen,
   Cable,
+  ChevronRight,
   Cloud,
   Database,
   FolderDown,
@@ -32,6 +33,10 @@ import { useT, type TKey } from "../lib/i18n";
 import { LanguageSelect } from "./LanguageSelect";
 import { APP_LICENSE, APP_VERSION } from "../lib/version";
 import { Group, Row, Segmented, SettingsQuery } from "./settings/kit";
+import { cloudFontsDir } from "../lib/cloud";
+import { useCloudStore } from "../state/cloudStore";
+
+const norm = (p: string) => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 import { AppearancePage } from "./settings/AppearancePage";
 import { SidebarPage } from "./settings/SidebarPage";
 import { SyncPage } from "./settings/SyncPage";
@@ -75,7 +80,7 @@ function GeneralPage() {
   return (
     <>
       <Group title={t("settings.language")}>
-        <Row label={t("settings.language")} sub={t("settings.languageSub")} keywords="locale translation">
+        <Row bare label={t("settings.language")} sub={t("settings.languageSub")} keywords="locale translation">
           <LanguageSelect />
         </Row>
         <Row
@@ -163,6 +168,17 @@ function LibraryPage() {
 
   const customDirActive = settings.libraryDirEnabled && settings.libraryDir != null;
 
+  // Repo folders are looked after from Repos, so they are listed apart and can't be removed here.
+  const cloudDir = cloudFontsDir(useCloudStore((s) => s.info));
+  const repoFontDirs = useCloudStore((s) => s.repos.map((r) => r.fontsDir).join("\n"));
+  const repoDirSet = new Set(repoFontDirs ? repoFontDirs.split("\n") : []);
+  const isCloudDir = (dir: string) => cloudDir !== null && norm(dir) === norm(cloudDir);
+  const ownDirs = settings.extraDirs
+    .filter((d) => !repoDirSet.has(d))
+    .sort((a, b) => Number(isCloudDir(b)) - Number(isCloudDir(a)));
+  const repoDirs = settings.extraDirs.filter((d) => repoDirSet.has(d));
+  const [showRepoDirs, setShowRepoDirs] = useState(false);
+
   return (
     <>
       <Group title={t("settings.library")}>
@@ -190,11 +206,12 @@ function LibraryPage() {
       </Group>
 
       <Group title={t("settings.watchedFolders")}>
-        <Row label={t("settings.watchedFolders")} sub={t("settings.watchedFoldersSub")} keywords="folder directory scan" stack>
+        <Row bare label={t("settings.watchedFolders")} sub={t("settings.watchedFoldersSub")} keywords="folder directory scan cloud repos" stack>
           <div className="set-folders">
-            {settings.extraDirs.map((dir) => (
+            {ownDirs.map((dir) => (
               <div key={dir} className="set-folder">
-                <FolderOpen size={13} strokeWidth={1.5} />
+                {isCloudDir(dir) ? <Cloud size={13} strokeWidth={1.5} /> : <FolderOpen size={13} strokeWidth={1.5} />}
+                {isCloudDir(dir) && <span className="set-folder-tag">{t("cloud.libraryName")}</span>}
                 <span className="detail-mono set-folder-path" title={dir}>{dir}</span>
                 <button
                   className="set-icon-btn"
@@ -207,6 +224,26 @@ function LibraryPage() {
                 </button>
               </div>
             ))}
+            {repoDirs.length > 0 && (
+              <>
+                <button
+                  className="set-folder set-folder-group"
+                  aria-expanded={showRepoDirs}
+                  onClick={() => setShowRepoDirs((v) => !v)}
+                >
+                  <ChevronRight size={13} strokeWidth={1.5} className={`set-folder-chevron ${showRepoDirs ? "is-open" : ""}`} />
+                  <span className="set-folder-path">{t("settings.repoFolders", { count: repoDirs.length })}</span>
+                  <span className="set-folder-note">{t("settings.repoFoldersNote")}</span>
+                </button>
+                {showRepoDirs &&
+                  repoDirs.map((dir) => (
+                    <div key={dir} className="set-folder set-folder-sub">
+                      <FolderOpen size={13} strokeWidth={1.5} />
+                      <span className="detail-mono set-folder-path" title={dir}>{dir}</span>
+                    </div>
+                  ))}
+              </>
+            )}
             <div className="set-actions set-actions-inline">
               <button className="set-btn" onClick={() => void addFolder()} disabled={scanning}>
                 <FolderPlus size={13} strokeWidth={1.5} />
@@ -226,7 +263,7 @@ function LibraryPage() {
       </Group>
 
       <Group title={t("settings.libraryFolder")}>
-        <Row label={t("settings.libraryFolder")} sub={t("settings.libraryFolderSub")} keywords="install location" stack>
+        <Row bare label={t("settings.libraryFolder")} sub={t(cloudDir ? "settings.libraryFolderSubCloud" : "settings.libraryFolderSub")} keywords="install location" stack>
           <div className="set-folders">
             <div className={`set-folder ${customDirActive ? "is-dim" : ""}`}>
               <span className="set-folder-tag">{t("settings.libraryDefault")}</span>

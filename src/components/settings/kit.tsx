@@ -27,10 +27,13 @@ export function Row({
   sub,
   keywords,
   stack = false,
+  bare = false,
   children,
   className = "",
 }: {
   label: ReactNode;
+  /** The label only feeds the settings search; the section title already says it. */
+  bare?: boolean;
   sub?: ReactNode;
   keywords?: string;
   stack?: boolean;
@@ -43,7 +46,7 @@ export function Row({
   return (
     <div className={`set-row ${stack ? "set-row-stack" : ""} ${className}`}>
       <div className="set-row-text">
-        <div className="set-label">{label}</div>
+        {!bare && <div className="set-label">{label}</div>}
         {sub && <div className="set-sub">{sub}</div>}
       </div>
       {children !== undefined && <div className="set-control">{children}</div>}

@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, Lock, Star } from "lucide-react";
 import { memo, useEffect, useMemo, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, springSoft, staggerDelay } from "../design/springs";
+import { CloudMark } from "./CloudMark";
 import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
 import { buildFamilyMenu } from "../lib/menus";
@@ -160,6 +161,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const text = useOwnText(fontFamily, lead, previewText(sampleText, family.name, previewUppercase));
   const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
   const canExpand = family.styleCount > 1;
+  const facePaths = useMemo(() => family.faces.map((f) => f.path), [family.faces]);
   const showStyles = expanded && canExpand;
 
   return (
@@ -194,6 +196,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
         <SelectBox family={family.name} />
         <FormatBadge formats={family.formats} isVariable={family.isVariable} />
         <span className="card-name">{family.name}</span>
+        <CloudMark paths={facePaths} />
         {canExpand && (
           <motion.button
             className="card-expand"

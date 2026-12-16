@@ -5,6 +5,7 @@ import { PillToggle } from "../design/primitives/PillToggle";
 import { formatBytes } from "../lib/fontLoader";
 import { useFontStore, type Family } from "../state/fontStore";
 import { FormatBadge } from "./FamilyCard";
+import { CloudMark } from "./CloudMark";
 import { SelectAllBox, SelectBox } from "./SelectBox";
 import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
@@ -92,6 +93,7 @@ export function FontList({ families }: { families: Family[] }) {
                     />
                   )}
                   {fam.name}
+                  <CloudMark paths={fam.faces.map((f) => f.path)} />
                 </span>
                 <span className="col-styles tabular">{fam.styleCount}</span>
                 <span className="col-format">

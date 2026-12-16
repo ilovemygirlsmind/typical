@@ -1,12 +1,14 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion } from "motion/react";
-import { FolderInput, FolderOpen, FolderPlus, Link2 } from "lucide-react";
+import { Cloud, FolderInput, FolderOpen, FolderPlus, Link2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { springSnappy } from "../design/springs";
 import { ipc, type InstallMode, type InstallProgress } from "../lib/ipc";
 import { useFontStore } from "../state/fontStore";
 import { useT } from "../lib/i18n";
+import { cloudFontsDir } from "../lib/cloud";
+import { useCloudStore } from "../state/cloudStore";
 
 export function DropZone() {
   const t = useT();
@@ -23,6 +25,10 @@ export function DropZone() {
   const libraryDir = useFontStore((s) => s.settings.libraryDir);
   const libraryDirEnabled = useFontStore((s) => s.settings.libraryDirEnabled);
   const moveRef = useRef<HTMLDivElement>(null);
+  // With cloud sync on, the second choice files fonts into the cloud library instead.
+  const cloudDir = cloudFontsDir(useCloudStore((s) => s.info));
+  const cloudRef = useRef<string | null>(cloudDir);
+  cloudRef.current = cloudDir;
 
   const sideAt = (pos: { x: number; y: number }): InstallMode => {
     const dpr = window.devicePixelRatio || 1;
@@ -34,7 +40,7 @@ export function DropZone() {
       pos.y / dpr >= r.top &&
       pos.y / dpr <= r.bottom
     ) {
-      return "move";
+      return cloudRef.current ? "cloud" : "move";
     }
     return "link";
   };
@@ -92,10 +98,12 @@ export function DropZone() {
     };
   }, [installPaths, installInto]);
 
-  const target = libraryDirEnabled && libraryDir ? libraryDir : defaultDir;
-  const moveTitle = libraryDirEnabled && libraryDir
-    ? t("drop.moveTitle", { path: libraryDir })
-    : t("drop.moveTitleDefault");
+  const target = cloudDir ?? (libraryDirEnabled && libraryDir ? libraryDir : defaultDir);
+  const moveTitle = cloudDir
+    ? t("drop.cloudTitle")
+    : libraryDirEnabled && libraryDir
+      ? t("drop.moveTitle", { path: libraryDir })
+      : t("drop.moveTitleDefault");
 
   return (
     <>
@@ -119,12 +127,12 @@ export function DropZone() {
               </div>
               <div
                 ref={moveRef}
-                className={`dropchoice-panel dropchoice-move ${into === undefined && side === "move" ? "dropchoice-active" : "dropchoice-dim"}`}
+                className={`dropchoice-panel dropchoice-move ${into === undefined && side !== "link" ? "dropchoice-active" : "dropchoice-dim"}`}
                 title={target}
               >
-                <FolderInput size={30} strokeWidth={1.75} />
+                {cloudDir ? <Cloud size={30} strokeWidth={1.75} /> : <FolderInput size={30} strokeWidth={1.75} />}
                 <div className="dropchoice-title">{moveTitle}</div>
-                <div className="dropchoice-sub dropchoice-warn">{t("drop.moveSub")}</div>
+                <div className="dropchoice-sub dropchoice-warn">{t(cloudDir ? "drop.cloudSub" : "drop.moveSub")}</div>
               </div>
             </div>
             <div className={`dropchoice-collections ${into !== undefined ? "dropchoice-collections-on" : ""}`}>

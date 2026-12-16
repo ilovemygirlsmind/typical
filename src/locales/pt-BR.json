@@ -1015,5 +1015,18 @@
   "group.show": "Show the families related to {name}",
   "group.hide": "Hide the families related to {name}",
   "group.activateAll": "Activate {name} and its related families",
-  "group.deactivateAll": "Deactivate {name} and its related families"
+  "group.deactivateAll": "Deactivate {name} and its related families",
+  "cloud.libraryName": "Cloud library",
+  "cloud.inLibrary": "In your cloud library, so it's on every computer that syncs",
+  "cloud.fromRepo": "From a followed repo: every computer that syncs downloads it",
+  "cloud.partial": "Some of its styles are in your cloud library",
+  "cloud.folderHint": "Fonts here are on every computer that syncs. Drop a zip in this folder and it's unpacked for you.",
+  "cloud.reposHint": "Followed repos sync, and every computer downloads their fonts",
+  "drop.cloudTitle": "Add to cloud library",
+  "drop.cloudSub": "Unpacks zips, then removes the originals",
+  "settings.repoFolders_many": "{count} folders from followed repos",
+  "settings.repoFolders_one": "{count} folder from a followed repo",
+  "settings.repoFolders_other": "{count} folders from followed repos",
+  "settings.repoFoldersNote": "Managed in Repos",
+  "settings.libraryFolderSubCloud": "Where moved imports are stored. With cloud sync on, fonts dropped on the window go to your cloud library instead"
 }
