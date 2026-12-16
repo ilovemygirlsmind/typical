@@ -641,6 +641,21 @@ html.is-col-resizing * {
   color: var(--text-secondary);
   transition: background var(--t-quick) ease, color var(--t-quick) ease;
 }
+/* A filter option drawn like what it finds: a format badge before, a mark after. */
+.filter-opt-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.filter-opt-badge {
+  display: inline-flex;
+  justify-content: flex-start;
+  min-width: 58px;
+}
+.filter-opt-label .card-os-lock {
+  pointer-events: none;
+}
 .sort-item:hover {
   background: var(--e2);
   color: var(--text-primary);

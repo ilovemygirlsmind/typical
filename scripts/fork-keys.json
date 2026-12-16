@@ -156,5 +156,9 @@
  "detail.formatsBody": "This style is in a variable file and in a static one. Switching the family on uses the variable file; the static file stays here for apps that only see static fonts.",
  "source.cloud": "In cloud library",
  "source.repo": "From repos",
- "source.local": "Only on this computer"
+ "source.local": "Only on this computer",
+ "formatName.otf": "OpenType",
+ "formatName.ttf": "TrueType",
+ "formatName.woff": "Web font",
+ "formatName.woff2": "Web font, version 2"
 }

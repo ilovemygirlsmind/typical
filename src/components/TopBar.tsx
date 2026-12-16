@@ -5,19 +5,22 @@ import {
   CheckCheck,
   ChevronsDownUp,
   ChevronsUpDown,
+  Cloud,
   Columns2,
   Filter,
-  Group,
   GalleryVerticalEnd,
+  GitBranch,
+  Group,
   LayoutGrid,
   List,
+  Lock,
   RefreshCw,
   RotateCcw,
   Search,
   Type,
   X,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { springSnappy, springSoft } from "../design/springs";
 import { SIZES, useFontStore, type SortMode } from "../state/fontStore";
 import { useCloudStore } from "../state/cloudStore";
@@ -120,6 +123,12 @@ const SCRIPT_FILTERS = [
 interface FilterOption {
   id: string;
   label: string;
+  /** Shown before the label, like the format badge on a font card. */
+  badge?: ReactNode;
+  /** Shown after the label, like the cloud or OS mark on a font card. */
+  mark?: ReactNode;
+  /** More words the filter search should find this option by. */
+  keywords?: string;
   on: boolean;
   toggle: () => void;
 }
@@ -181,6 +190,14 @@ function FilterMenu() {
       options: (syncOn ? SOURCE_FILTERS : SOURCE_FILTERS.filter((src) => !SYNC_FILTERS.includes(src))).map((src) => ({
         id: `src-${src}`,
         label: t(`source.${src}`),
+        mark:
+          src === "cloud" ? (
+            <span className="cloud-mark" aria-hidden="true"><Cloud size={12} strokeWidth={2} /></span>
+          ) : src === "repo" ? (
+            <span className="cloud-mark" aria-hidden="true"><GitBranch size={12} strokeWidth={2} /></span>
+          ) : src === "system" ? (
+            <span className="card-os-lock" aria-hidden="true"><Lock size={11} strokeWidth={1.75} />{t("card.osManagedShort")}</span>
+          ) : undefined,
         on: sourceFilter === src,
         toggle: () => setSourceFilter(src),
       })),
@@ -210,7 +227,9 @@ function FilterMenu() {
       heading: t("filter.fileFormat"),
       options: FORMAT_FILTERS.map((fmt) => ({
         id: `fmt-${fmt}`,
-        label: t(`format.${fmt}`),
+        label: t(`formatName.${fmt}`),
+        keywords: `${fmt} ${t(`format.${fmt}`)}`,
+        badge: <span className={`badge badge-${fmt}`}>{fmt.toUpperCase()}</span>,
         on: formatFilter.includes(fmt),
         toggle: () => toggleFormat(fmt as FontFormat),
       })),
@@ -232,6 +251,7 @@ function FilterMenu() {
         {
           id: "variable",
           label: t("filter.variableOnly"),
+          badge: <span className="badge badge-variable">VAR</span>,
           on: variableOnly,
           toggle: () => setVariableOnly(!variableOnly),
         },
@@ -251,7 +271,7 @@ function FilterMenu() {
     ? groups
         .map((g) => ({
           ...g,
-          options: g.heading && matches(g.heading) ? g.options : g.options.filter((o) => matches(o.label)),
+          options: g.heading && matches(g.heading) ? g.options : g.options.filter((o) => matches(o.label) || (o.keywords !== undefined && matches(o.keywords))),
         }))
         .filter((g) => g.options.length > 0)
     : groups;
@@ -352,7 +372,11 @@ function FilterMenu() {
                               onMouseMove={() => active !== at && setActive(at)}
                               onClick={o.toggle}
                             >
-                              <span>{o.label}</span>
+                              <span className="filter-opt-label">
+                                {o.badge && <span className="filter-opt-badge">{o.badge}</span>}
+                                <span>{o.label}</span>
+                                {o.mark}
+                              </span>
                               {o.on && <Check size={13} strokeWidth={2} />}
                             </button>
                           </li>
