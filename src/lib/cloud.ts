@@ -36,3 +36,30 @@ export function familyCloud(
   if (synced.length === 0) return null;
   return { kind: synced.includes("cloud") ? "cloud" : "repo", partial: synced.length < kinds.length };
 }
+
+/** Where a followed repo stands, as its fonts' mark shows it. Only "update" and "failed" draw a
+ *  dot; the rest say what they are in the tooltip. A pin is deliberate, so it wins over an update. */
+export type RepoStatus = "current" | "update" | "pinned" | "failed" | "local";
+
+export function repoStatus(repo: {
+  error: string | null;
+  updateAvailable: boolean;
+  pin: string | null;
+  local: string | null;
+}): RepoStatus {
+  if (repo.error) return "failed";
+  if (repo.local) return "local";
+  if (repo.pin) return "pinned";
+  if (repo.updateAvailable) return "update";
+  return "current";
+}
+
+/** The repo whose fonts folder holds one of `paths`, if any. */
+export function repoOf<R extends { fontsDir: string }>(paths: readonly string[], repos: readonly R[]): R | null {
+  const dirs = repos.map((r) => ({ r, dir: `${norm(r.fontsDir)}/` }));
+  for (const p of paths) {
+    const hit = dirs.find(({ dir }) => norm(p).startsWith(dir));
+    if (hit) return hit.r;
+  }
+  return null;
+}

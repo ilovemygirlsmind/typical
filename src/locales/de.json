@@ -1001,5 +1001,13 @@
   "cloud.copied_other": "Copied {count} font files to your cloud library",
   "cloud.copiedSub": "The original stays where it is",
   "cloud.alreadyThere": "Already in your cloud library",
-  "cloud.copyFailed": "Couldn't copy to your cloud library"
+  "cloud.copyFailed": "Couldn't copy to your cloud library",
+  "empty.fromRepos.title": "No fonts from repos",
+  "empty.fromRepos.body": "Fonts from the repos you follow show up here. Follow one in Repos.",
+  "repoMark.current": "Up to date, checked {when}",
+  "repoMark.notChecked": "Not checked for updates yet",
+  "repoMark.update": "A newer version is waiting in Repos",
+  "repoMark.pinned": "Pinned to {ref}",
+  "repoMark.local": "Linked to a project folder on this computer",
+  "repoMark.failed": "The last check failed: {reason}"
 }

@@ -19,6 +19,7 @@ function navKey(n: Nav): string {
   if (n.kind === "collection") return `col:${n.name}`;
   if (n.kind === "favorites") return "favorites";
   if (n.kind === "folder") return `dir:${n.path}`;
+  if (n.kind === "fromRepos") return "fromRepos";
   return n.kind;
 }
 
@@ -275,24 +276,7 @@ export function Sidebar() {
     .filter((d) => !repoDirSet.has(d))
     .sort((a, b) => Number(isCloudDir(b)) - Number(isCloudDir(a)));
   const repoDirs = extraDirs.filter((d) => repoDirSet.has(d));
-  const [repoFoldersPref, setRepoFoldersPref] = useState(() => {
-    try {
-      return localStorage.getItem("typical.repoFoldersOpen") === "1";
-    } catch {
-      return false;
-    }
-  });
-  const toggleRepoFolders = () => {
-    const next = !repoFoldersOpen;
-    setRepoFoldersPref(next);
-    try {
-      localStorage.setItem("typical.repoFoldersOpen", next ? "1" : "0");
-    } catch {
-      // not remembered, that's all
-    }
-  };
   const nav = useFontStore((s) => s.nav);
-  const repoFoldersOpen = repoFoldersPref || (nav.kind === "folder" && repoDirSet.has(nav.path));
   const setNav = useFontStore((s) => s.setNav);
   const sidebarWidth = useFontStore((s) => s.sidebarWidth);
   const sidebarOrder = useFontStore((s) => s.sidebarOrder);
@@ -334,11 +318,14 @@ export function Sidebar() {
   ).length;
   const tagCounts = allTags(tags);
   const folderCounts = new Map(
-    extraDirs.map((dir) => [
+    plainDirs.map((dir) => [
       dir,
       allFamilies.filter((f) => f.faces.some((face) => inFolder(face.path, dir))).length,
     ]),
   );
+  const repoFamilyCount = allFamilies.filter((f) =>
+    f.faces.some((face) => repoDirs.some((dir) => inFolder(face.path, dir))),
+  ).length;
   const collapsed = useFontStore((s) => s.collapsedSections);
   const toggleSection = useFontStore((s) => s.toggleSection);
   const collectionNames = Object.keys(collections).sort((a, b) => a.localeCompare(b));
@@ -605,27 +592,16 @@ export function Sidebar() {
         {heading("folders", t("side.watchedFolders"))}
         {!collapsed.includes("folders") && plainDirs.map(folderRow)}
         {!collapsed.includes("folders") && repoDirs.length > 0 && (
-          <button
-            className="nav-row nav-group-toggle"
-            onClick={toggleRepoFolders}
-            aria-expanded={repoFoldersOpen}
+          <NavRow
+            nav={{ kind: "fromRepos", paths: repoDirs }}
+            icon={<Folder size={15} strokeWidth={1.5} />}
+            label={t("side.repoFolders")}
             title={t("side.repoFoldersHint")}
-          >
-            <span className={`nav-icon nav-group-chevron ${repoFoldersOpen ? "" : "is-closed"}`}>
-              <ChevronDown size={15} strokeWidth={1.5} />
-            </span>
-            {cloudDir ? (
-              <span className="nav-label nav-label-marked">
-                <span className="nav-label-text">{t("side.repoFolders")}</span>
-                <SyncedMark repo label={t("cloud.reposHint")} />
-              </span>
-            ) : (
-              <span className="nav-label">{t("side.repoFolders")}</span>
-            )}
-            <span className="nav-count tabular">{repoDirs.length}</span>
-          </button>
+            mark={cloudDir ? <SyncedMark repo label={t("cloud.reposHint")} /> : undefined}
+            count={repoFamilyCount}
+            index={plainDirs.length}
+          />
         )}
-        {!collapsed.includes("folders") && repoFoldersOpen && repoDirs.map(folderRow)}
       </div>
     ),
   };

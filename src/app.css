@@ -351,6 +351,25 @@ html.is-col-resizing * {
 .cloud-mark.is-partial {
   opacity: 0.45;
 }
+/* A repo that needs a look: amber when an update waits, red when the last check failed. */
+.cloud-mark.has-dot {
+  position: relative;
+}
+.cloud-mark.has-dot::after {
+  content: "";
+  position: absolute;
+  /* bottom right: the one corner the branch glyph leaves empty */
+  bottom: 0;
+  right: -1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot, #f0a531);
+  box-shadow: 0 0 0 1.5px var(--card-bg);
+}
+.cloud-mark.dot-failed {
+  --dot: #ef5350;
+}
 .card-head .cloud-mark {
   margin-left: -5px;
 }

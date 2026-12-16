@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cloudFontsDir, familyCloud, makeCloudMatcher } from "../src/lib/cloud.ts";
+import { cloudFontsDir, familyCloud, makeCloudMatcher, repoOf, repoStatus } from "../src/lib/cloud.ts";
 
 test("the cloud fonts folder follows the sync folder, and only while sync is on", () => {
   assert.equal(cloudFontsDir({ enabled: true, dir: "C:\\Users\\S\\Dropbox\\Typical\\" }), "C:\\Users\\S\\Dropbox\\Typical\\fonts");
@@ -21,4 +21,19 @@ test("a family is synced when its files are, partly when only some are", () => {
   assert.deepEqual(familyCloud(["/c/fonts/a.ttf", "/c/fonts/b.ttf"], match), { kind: "cloud", partial: false });
   assert.deepEqual(familyCloud(["/r/a.ttf", "/local/b.ttf"], match), { kind: "repo", partial: true });
   assert.equal(familyCloud(["/local/a.ttf"], match), null);
+});
+
+test("a repo's status: a failed check first, then linked and pinned, then whether an update waits", () => {
+  const base = { error: null, updateAvailable: false, pin: null, local: null };
+  assert.equal(repoStatus(base), "current");
+  assert.equal(repoStatus({ ...base, updateAvailable: true }), "update");
+  assert.equal(repoStatus({ ...base, updateAvailable: true, pin: "v1.0" }), "pinned");
+  assert.equal(repoStatus({ ...base, local: "C:\\work\\font" }), "local");
+  assert.equal(repoStatus({ ...base, updateAvailable: true, error: "network" }), "failed");
+});
+
+test("a font's repo is the one whose folder holds its files", () => {
+  const repos = [{ id: "a", fontsDir: "C:\\Repos\\a" }, { id: "ab", fontsDir: "C:\\Repos\\ab" }];
+  assert.equal(repoOf(["c:/repos/ab/x.ttf"], repos)?.id, "ab");
+  assert.equal(repoOf(["C:\\Other\\x.ttf"], repos), null);
 });

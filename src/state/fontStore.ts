@@ -74,6 +74,8 @@ export type Nav =
   | { kind: "system" }
   | { kind: "lastImported" }
   | { kind: "folder"; path: string }
+  /** Every font from a followed repo; `paths` are the repos' font folders. */
+  | { kind: "fromRepos"; paths: string[] }
   | { kind: "online" }
   | { kind: "repos" };
 
@@ -2080,6 +2082,10 @@ export function selectVisibleFamilies(s: {
   if (s.nav.kind === "folder") {
     const dir = s.nav.path;
     out = out.filter((f) => f.faces.some((face) => inFolder(face.path, dir)));
+  }
+  if (s.nav.kind === "fromRepos") {
+    const dirs = s.nav.paths;
+    out = out.filter((f) => f.faces.some((face) => dirs.some((dir) => inFolder(face.path, dir))));
   }
   if (s.nav.kind === "system") {
     out = out.filter((f) => f.faces.length > 0 && f.faces.every((face) => face.source === "system"));
