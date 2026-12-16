@@ -3,12 +3,14 @@
 // or pixel face with a lonely I, a display face with loose kerning) would look set with evened-out
 // gaps. It is a preview aid only: the font file is never changed.
 //
-// Model: each glyph is drawn once on a canvas and reduced to its ink box plus, for every pixel row
-// of a band from the cap height to the baseline, how far the ink sits in from the box's left and
-// right edges (capped, so open shapes like L and T don't count as a hole). The white between two
-// neighbours is the box gap plus the mean of those depths over the band. Every pair is moved so
-// that its white matches the font's typical white (the median over the sample), so round and open
-// letters come closer and straight ones move apart, while the overall colour stays the font's own.
+// Model (the one type designers space by): each glyph is drawn once on a canvas and reduced to
+// where its ink starts and ends on every pixel row. For a pair of neighbours, the white on each row
+// of their shared zone is the distance between the left one's ink and the right one's ink, capped
+// so a wide opening (the arms of T and L, an open c) counts as "a lot of white", not as a hole. The
+// zone is the x-height for anything involving a small letter, and the cap height when both are
+// capitals. Every pair is moved until its average white equals the font's own white between two
+// n's (small letters) or two H's (capitals), the letters a font is spaced from, so round and open
+// letters close up, straight ones open out, and the font keeps its own colour.
 
 import { createElement, useMemo } from "react";
 
@@ -16,86 +18,111 @@ import { createElement, useMemo } from "react";
 export interface GlyphShape {
   /** Advance width. */
   advance: number;
-  /** Ink box, from the glyph's origin. Null when the glyph draws nothing (a space, a gap). */
-  inkLeft: number | null;
-  inkRight: number | null;
-  /** Per band row: how far in from the ink box the ink starts (capped at the depth limit), or
-   *  NaN for a row the glyph has no ink in. Only rows both neighbours have ink in are compared,
-   *  so a lowercase pair is judged on its x-height and a capital pair on its full height. */
+  /** Per raster row: where the ink starts and ends, from the glyph's origin; NaN for no ink. */
   left: number[];
   right: number[];
+  /** How far the ink reaches above the baseline (0 when the glyph draws nothing). */
+  top: number;
+  /** False for a space or a character the font doesn't have. */
+  ink: boolean;
 }
 
 export const RASTER_SIZE = 100;
-/** How deep a counter or open side counts, as a share of the size. */
-const DEPTH = 0.12;
-/** The furthest any one pair may move, as a share of the size. */
-const MAX_SHIFT = 0.25;
-/** The least white kept where two letters face each other, as a share of the size. */
-const MIN_GAP = 0.02;
+/** The baseline's row in the raster. */
+export const BASELINE = Math.round(RASTER_SIZE * 1.3);
+/** White on one row counts up to this share of the x-height. */
+const CAP = 0.6;
+/** Where two letters come closest, they keep at least this share of the typical white. */
+const KEEP = 0.4;
+/** The furthest a pair may move, as a share of the size. */
+const MAX_IN = 0.4;
+const MAX_OUT = 0.6;
 
-/** The white between two glyphs, or null when they share no inked row. */
-function pairWhite(a: GlyphShape, b: GlyphShape): { box: number; depth: number; closest: number } | null {
-  if (a.inkLeft === null || a.inkRight === null || b.inkLeft === null || b.inkRight === null) return null;
-  const box = a.advance - a.inkRight + b.inkLeft;
-  const rows = Math.min(a.right.length, b.left.length);
-  let sum = 0;
-  let used = 0;
-  let closest = Infinity;
-  for (let r = 0; r < rows; r++) {
-    const d = a.right[r] + b.left[r];
-    if (Number.isNaN(d)) continue;
-    sum += d;
-    used++;
-    closest = Math.min(closest, d);
+export const EMPTY_GLYPH: GlyphShape = { advance: 0, left: [], right: [], top: 0, ink: false };
+
+/** The white between two glyphs on each row from `from` to `to`; NaN where either has no ink. */
+function rowWhite(a: GlyphShape, b: GlyphShape, from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let y = from; y <= to; y++) {
+    const ra = a.right[y];
+    const lb = b.left[y];
+    out.push(ra === undefined || lb === undefined || Number.isNaN(ra) || Number.isNaN(lb) ? NaN : a.advance - ra + lb);
   }
-  return used === 0 ? null : { box, depth: sum / used, closest };
+  return out;
 }
 
-const inkRows = (g: GlyphShape) => g.left.filter((v) => !Number.isNaN(v)).length;
+/** The white a reader sees: each row's white moved by `shift` and capped, averaged. A row one of
+ *  the two has no ink on counts as fully open. */
+function seen(rows: number[], shift: number, cap: number): number {
+  if (rows.length === 0) return 0;
+  let sum = 0;
+  for (const v of rows) sum += Number.isNaN(v) ? cap : Math.min(cap, Math.max(0, v + shift));
+  return sum / rows.length;
+}
 
-/** The font's H and n: tell capitals from small letters, and stand in for the typical gap
+/** The font's H, n and x: tell capitals from small letters, and stand in for the typical white
  *  when the sample has too few pairs of a kind. */
 export interface SpacingRefs {
   H?: GlyphShape | null;
   n?: GlyphShape | null;
+  x?: GlyphShape | null;
 }
 
 /** Extra space after each glyph (in em) that evens the gaps; 0 for pairs that aren't two letters. */
-export function evenSpacing(glyphs: readonly GlyphShape[], size = RASTER_SIZE, refs: SpacingRefs = {}): number[] {
+export function evenSpacing(glyphs: readonly GlyphShape[], refs: SpacingRefs = {}, size = RASTER_SIZE): number[] {
   const after = glyphs.map(() => 0);
-  const pairs: { i: number; box: number; depth: number; closest: number; tall: boolean }[] = [];
-  const capRows = refs.H ? inkRows(refs.H) : 0;
+  const capH = refs.H?.ink ? refs.H.top : size * 0.7;
+  const xh = refs.x?.ink ? refs.x.top : refs.n?.ink ? refs.n.top : size * 0.5;
+  const cap = CAP * xh;
+  const zone = (tall: boolean): [number, number] => [BASELINE - Math.round(tall ? capH : xh), BASELINE];
+  const isTall = (g: GlyphShape) => g.top > (xh + capH) / 2;
+
+  const pairs: { i: number; tall: boolean; rows: number[]; closest: number; white: number }[] = [];
   for (let i = 0; i + 1 < glyphs.length; i++) {
-    const w = pairWhite(glyphs[i], glyphs[i + 1]);
-    if (!w) continue;
-    // A pair of letters that both reach (most of) the cap height is spaced like H H.
-    const tall = capRows > 0 && Math.min(inkRows(glyphs[i]), inkRows(glyphs[i + 1])) >= capRows * 0.8;
-    pairs.push({ i, ...w, tall });
+    const a = glyphs[i];
+    const b = glyphs[i + 1];
+    if (!a.ink || !b.ink) continue;
+    const tall = isTall(a) && isTall(b);
+    const [from, to] = zone(tall);
+    const rows = rowWhite(a, b, from, to);
+    if (rows.every(Number.isNaN)) continue;
+    let closest = Infinity;
+    for (const v of rowWhite(a, b, 0, Math.min(a.right.length, b.left.length) - 1)) {
+      if (!Number.isNaN(v)) closest = Math.min(closest, v);
+    }
+    pairs.push({ i, tall, rows, closest, white: seen(rows, 0, cap) });
   }
   if (pairs.length === 0) return after;
-  const whites = pairs.map((p) => p.box + p.depth).sort((x, y) => x - y);
-  const median = whites[Math.floor(whites.length / 2)];
-  const white = (g: GlyphShape | null | undefined) => {
-    const w = g ? pairWhite(g, g) : null;
-    return w ? w.box + w.depth : null;
-  };
-  // Each kind of pair keeps the font's own typical white for that kind (the median), so the
-  // overall colour doesn't change; the reference letter only stands in when the sample has
-  // too few pairs of that kind to judge.
-  const kindMedian = (tall: boolean) => {
-    const w = pairs.filter((p) => p.tall === tall).map((p) => p.box + p.depth).sort((x, y) => x - y);
+
+  const median = (tall: boolean) => {
+    const w = pairs.filter((p) => p.tall === tall).map((p) => p.white).sort((x, y) => x - y);
     return w.length >= 3 ? w[Math.floor(w.length / 2)] : null;
   };
-  const capTarget = kindMedian(true) ?? white(refs.H) ?? median;
-  const smallTarget = kindMedian(false) ?? white(refs.n) ?? median;
+  const refWhite = (g: GlyphShape | null | undefined, tall: boolean) => {
+    if (!g?.ink) return null;
+    const [from, to] = zone(tall);
+    const rows = rowWhite(g, g, from, to);
+    return rows.every(Number.isNaN) ? null : seen(rows, 0, cap);
+  };
+  // The font's own n-n and H-H, as a designer spaces from; the sample's median only stands in
+  // when the font has no n or H (a sample's median is pulled loose by the very gaps being fixed).
+  const capTarget = refWhite(refs.H, true) ?? median(true);
+  const smallTarget = refWhite(refs.n, false) ?? median(false);
+
   for (const p of pairs) {
-    const target = p.tall ? capTarget : smallTarget;
-    let box = target - p.depth;
-    // Where the two come closest (serif to serif), keep at least half the typical white.
-    box = Math.max(box, Math.max(size * MIN_GAP, target * 0.5) - p.closest);
-    const shift = Math.max(-size * MAX_SHIFT, Math.min(size * MAX_SHIFT, box - p.box));
-    after[p.i] = shift / size;
+    const target = (p.tall ? capTarget : smallTarget) ?? capTarget ?? smallTarget;
+    if (target === null) continue;
+    // Search for the shift that gives the pair the typical white (seen() only grows with it).
+    let lo = -MAX_IN * size;
+    let hi = MAX_OUT * size;
+    for (let k = 0; k < 28; k++) {
+      const mid = (lo + hi) / 2;
+      if (seen(p.rows, mid, cap) < target) lo = mid;
+      else hi = mid;
+    }
+    // Wherever the two come closest (serifs, accents, descenders), keep some white.
+    const floor = Number.isFinite(p.closest) ? KEEP * target - p.closest : -MAX_IN * size;
+    after[p.i] = Math.max(lo, floor) / size;
   }
   return after;
 }
@@ -104,73 +131,45 @@ const shapes = new Map<string, GlyphShape>();
 let canvas: HTMLCanvasElement | undefined;
 
 /** Draws one character and measures it. Cached per font and character. */
-export function glyphShape(fontFamily: string, ch: string, italic: boolean): GlyphShape | null {
+export function glyphShape(fontFamily: string, ch: string, italic: boolean): GlyphShape {
   const key = `${fontFamily}|${italic ? 1 : 0}|${ch}`;
   const hit = shapes.get(key);
   if (hit) return hit;
-  canvas ??= document.createElement("canvas");
   const size = RASTER_SIZE;
+  canvas ??= document.createElement("canvas");
   const w = size * 3;
   const h = size * 2;
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return null;
-  const font = `${italic ? "italic " : ""}${size}px "${fontFamily}"`;
-  ctx.font = font;
-  const originX = size;
-  const baseline = Math.round(size * 1.3);
-  // The band: from the cap height (an H's top, or 0.7 em) down to the baseline.
-  const capTop = Math.round(ctx.measureText("H").actualBoundingBoxAscent) || Math.round(size * 0.7);
-  const top = Math.max(0, baseline - capTop);
+  if (!ctx) return EMPTY_GLYPH;
+  ctx.font = `${italic ? "italic " : ""}${size}px "${fontFamily}"`;
+  ctx.textBaseline = "alphabetic";
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = "#000";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText(ch, originX, baseline);
+  const originX = size;
+  ctx.fillText(ch, originX, BASELINE);
   const advance = ctx.measureText(ch).width;
   const data = ctx.getImageData(0, 0, w, h).data;
-  const inked = (x: number, y: number) => data[(y * w + x) * 4 + 3] > 96;
-  // Ink box over the whole glyph, so accents and descenders can't collide either.
-  let minX = Infinity;
-  let maxX = -Infinity;
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      if (inked(x, y)) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
+  const left: number[] = [];
+  const right: number[] = [];
+  let topRow = Infinity;
+  for (let y = 0; y < h; y++) {
+    let l = NaN;
+    let r = NaN;
+    const row = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      if (data[row + x * 4 + 3] > 100) {
+        if (Number.isNaN(l)) l = x;
+        r = x + 1;
       }
-  const depth = size * DEPTH;
-  let shape: GlyphShape;
-  if (minX === Infinity) {
-    shape = { advance, inkLeft: null, inkRight: null, left: [], right: [] };
-  } else {
-    const left: number[] = [];
-    const right: number[] = [];
-    for (let y = top; y <= baseline; y++) {
-      let any = false;
-      for (let x = minX; x <= maxX && !any; x++) any = inked(x, y);
-      if (!any) {
-        left.push(NaN);
-        right.push(NaN);
-        continue;
-      }
-      let l = depth;
-      let r = depth;
-      for (let x = minX; x <= maxX && x - minX < depth; x++)
-        if (inked(x, y)) {
-          l = x - minX;
-          break;
-        }
-      for (let x = maxX; x >= minX && maxX - x < depth; x--)
-        if (inked(x, y)) {
-          r = maxX - x;
-          break;
-        }
-      left.push(l);
-      right.push(r);
     }
-    shape = { advance, inkLeft: minX - originX, inkRight: maxX + 1 - originX, left, right };
+    left.push(Number.isNaN(l) ? NaN : l - originX);
+    right.push(Number.isNaN(r) ? NaN : r - originX);
+    if (!Number.isNaN(l) && y < topRow) topRow = y;
   }
+  const ink = Number.isFinite(topRow);
+  const shape: GlyphShape = { advance, left, right, top: ink ? BASELINE - topRow : 0, ink };
   if (shapes.size > 20000) shapes.clear();
   shapes.set(key, shape);
   return shape;
@@ -187,14 +186,11 @@ export function useEvenSpacing(
     if (!on || !fontFamily || !text) return null;
     const chars = Array.from(text);
     if (chars.length > 400) return null;
-    const glyphs: GlyphShape[] = [];
-    for (const ch of chars) {
-      const g = /\s/.test(ch) ? null : glyphShape(fontFamily, ch, italic);
-      glyphs.push(g ?? { advance: 0, inkLeft: null, inkRight: null, left: [], right: [] });
-    }
-    const after = evenSpacing(glyphs, RASTER_SIZE, {
+    const glyphs = chars.map((ch) => (/\s/.test(ch) ? EMPTY_GLYPH : glyphShape(fontFamily, ch, italic)));
+    const after = evenSpacing(glyphs, {
       H: glyphShape(fontFamily, "H", italic),
       n: glyphShape(fontFamily, "n", italic),
+      x: glyphShape(fontFamily, "x", italic),
     });
     return chars.map((ch, i) => ({ ch, after: after[i] }));
   }, [fontFamily, text, italic, on]);
