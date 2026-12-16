@@ -2127,6 +2127,9 @@ export function allTags(tags: Record<string, string[]>): Map<string, number> {
 export interface FontConflict {
   key: string;
   paths: string[];
+  /** One variable file and one static file with the same style: the same font in two forms,
+   *  not a clash. Only the variable one is switched on with the family. */
+  formats: boolean;
 }
 
 const familyCache = new WeakMap<FontFace[], WeakMap<object, Map<string, Family>>>();
@@ -2175,24 +2178,28 @@ export function conflictsFor(fonts: FontFace[]): Map<string, FontConflict[]> {
 }
 
 export function computeConflicts(fonts: FontFace[]): Map<string, FontConflict[]> {
-  const byKey = new Map<string, { paths: Set<string>; families: Set<string> }>();
+  const byKey = new Map<string, { paths: Set<string>; variable: Set<string>; families: Set<string> }>();
   for (const f of fonts) {
     if (isWebFormat(f.format)) continue;
     const key = f.postscriptName ?? `${f.family} ${f.style}`;
     let entry = byKey.get(key);
     if (!entry) {
-      entry = { paths: new Set(), families: new Set() };
+      entry = { paths: new Set(), variable: new Set(), families: new Set() };
       byKey.set(key, entry);
     }
     entry.paths.add(f.path);
+    if (f.isVariable) entry.variable.add(f.path);
     entry.families.add(f.family);
   }
   const out = new Map<string, FontConflict[]>();
-  for (const [key, { paths, families }] of byKey) {
+  for (const [key, { paths, variable, families }] of byKey) {
     if (paths.size < 2) continue;
+    const formats = paths.size === 2 && variable.size === 1;
+    // The variable file first, so it reads as the main one.
+    const ordered = [...paths].sort((a, b) => Number(variable.has(b)) - Number(variable.has(a)));
     for (const fam of families) {
       const list = out.get(fam) ?? [];
-      list.push({ key, paths: [...paths] });
+      list.push({ key, paths: ordered, formats });
       out.set(fam, list);
     }
   }

@@ -980,5 +980,9 @@
   "repoMark.update": "A newer version is waiting in Repos",
   "repoMark.pinned": "Pinned to {ref}",
   "repoMark.local": "Linked to a project folder on this computer",
-  "repoMark.failed": "The last check failed: {reason}"
+  "repoMark.failed": "The last check failed: {reason}",
+  "detail.variableFile": "Variable",
+  "detail.staticFile": "Static",
+  "detail.formatsTitle": "Variable and static versions",
+  "detail.formatsBody": "This style is in a variable file and in a static one. Switching the family on uses the variable file; the static file stays here for apps that only see static fonts."
 }

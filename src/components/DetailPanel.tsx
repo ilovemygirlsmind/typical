@@ -561,6 +561,7 @@ function ConflictFileCard({ path }: { path: string }) {
   const isActive = faces.some((f) => f.active);
   const canToggle = !isSystem && faces.some((f) => f.deactivatable);
   const styles = [...new Set(faces.map((f) => f.style))].join(", ");
+  const isVariable = faces.some((f) => f.isVariable);
   const sourceLabel =
     rep?.source === "system"
       ? t("detail.systemFont")
@@ -571,7 +572,7 @@ function ConflictFileCard({ path }: { path: string }) {
           : null;
 
   return (
-    <div className="conflict-file">
+    <div className={`conflict-file${isVariable ? " conflict-file-variable" : ""}`}>
       <button
         className="path-link detail-mono"
         onClick={() =>
@@ -589,9 +590,14 @@ function ConflictFileCard({ path }: { path: string }) {
             {styles ? ` — ${styles}` : ""}
           </span>
         )}
-        {sourceLabel && (
+        {(sourceLabel || rep) && (
           <span className="conflict-file-badges">
-            <span className="conflict-badge-src">{sourceLabel}</span>
+            {rep && (
+              <span className={`conflict-badge-src${isVariable ? " conflict-badge-variable" : ""}`}>
+                {t(isVariable ? "detail.variableFile" : "detail.staticFile")}
+              </span>
+            )}
+            {sourceLabel && <span className="conflict-badge-src">{sourceLabel}</span>}
           </span>
         )}
       </div>
@@ -714,6 +720,7 @@ export function DetailPanel() {
   const favorite = family ? favorites.includes(family.name) : false;
   const conflicts = family ? conflictsFor(fonts).get(family.name) ?? [] : [];
   const liveConflict = family ? (activeConflictsFor(fonts).get(family.name) ?? []).length > 0 : false;
+  const onlyFormats = conflicts.length > 0 && conflicts.every((c) => c.formats);
 
   const variation =
     lead && lead.isVariable && Object.keys(axisValues).length > 0
@@ -1049,9 +1056,11 @@ export function DetailPanel() {
               >
                 <div className="conflict-title">
                   {liveConflict ? <AlertTriangle size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
-                  {t(liveConflict ? "detail.conflictTitle" : "detail.duplicateTitle")}
+                  {t(liveConflict ? "detail.conflictTitle" : onlyFormats ? "detail.formatsTitle" : "detail.duplicateTitle")}
                 </div>
-                <p className="conflict-sub">{t(liveConflict ? "detail.conflictBody" : "detail.duplicateBody")}</p>
+                <p className="conflict-sub">
+                  {t(liveConflict ? "detail.conflictBody" : onlyFormats ? "detail.formatsBody" : "detail.duplicateBody")}
+                </p>
                 {conflicts.map((c) => (
                   <div key={c.key} className="conflict-group">
                     <span className="conflict-key detail-mono">{c.key}</span>

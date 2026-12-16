@@ -3336,6 +3336,16 @@ h2.detail-title.copy-name {
   border: 1px solid var(--line-strong);
   color: var(--text-secondary);
 }
+/* Which copy is the variable one, in the "variable and static" section. */
+.conflict-badge-src.conflict-badge-variable {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.conflict-file.conflict-file-variable {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
 .conflict-file-row {
   display: flex;
   align-items: center;

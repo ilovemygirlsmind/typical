@@ -59,9 +59,19 @@ export function bulkToggleTarget(items: ToggleState[]): boolean | null {
 }
 
 export function pathsToToggle(faces: FontFace[], active: boolean): string[] {
+  // Switching on: a static file whose every style a variable file here also has is left off,
+  // so apps see one copy of each style and it is the variable one. The static file stays in the
+  // library for apps that only see static fonts, and can still be switched on by hand.
+  const key = (f: FontFace) => f.postscriptName ?? `${f.family} ${f.style}`;
+  const variableKeys = new Set(faces.filter((f) => f.isVariable).map(key));
+  const covered = (path: string) => {
+    const own = faces.filter((f) => f.path === path);
+    return own.every((f) => !f.isVariable && variableKeys.has(key(f)));
+  };
   const paths = faces
     .filter((f) => f.deactivatable && f.active !== active)
-    .map((f) => f.path);
+    .map((f) => f.path)
+    .filter((p) => !active || variableKeys.size === 0 || !covered(p));
   return [...new Set(paths)];
 }
 

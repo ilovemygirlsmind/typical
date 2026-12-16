@@ -140,7 +140,10 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const favorite = useFontStore((s) => s.favorites.includes(family.name));
   const toggleFavorite = useFontStore((s) => s.toggleFavorite);
   const hasActiveConflict = useFontStore((s) => activeConflictsFor(s.fonts).has(family.name));
-  const hasDormantConflict = useFontStore((s) => conflictsFor(s.fonts).has(family.name));
+  // A variable and a static copy of the same style isn't a clash, so it gets no warning.
+  const hasDormantConflict = useFontStore((s) =>
+    (conflictsFor(s.fonts).get(family.name) ?? []).some((c) => !c.formats),
+  );
   const cover = useFontStore((s) => s.covers[family.name]);
   const collections = useFontStore((s) => s.collections);
   const setNav = useFontStore((s) => s.setNav);

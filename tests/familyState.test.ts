@@ -134,3 +134,18 @@ test("uppercase previews change the text, not the sample", () => {
   assert.equal(previewText("Hamburg", "Lato", true), "HAMBURG");
   assert.equal(previewText("", "Lato", true), "LATO");
 });
+
+test("switching on a family with a variable and a static copy of a style uses the variable one", () => {
+  const base = of(library(), TEXT)[4]; // Regular
+  const stat: FontFace = { ...base, path: "/f/AMONO-regular.otf", id: "/f/AMONO-regular.otf#0", postscriptName: "AMONO-regular" };
+  const vf = (style: string, ps: string): FontFace => ({ ...base, path: "/f/AMONOVF.ttf", id: `/f/AMONOVF.ttf#${ps}`, style, postscriptName: ps, isVariable: true, format: "ttf" });
+  const faces = [stat, vf("Regular", "AMONO-regular"), vf("Black", "AMONO-black")];
+  assert.deepEqual(pathsToToggle(faces, true), ["/f/AMONOVF.ttf"]);
+  // switching off takes both, in case the static one was switched on by hand
+  for (const f of faces) f.active = true;
+  assert.deepEqual(pathsToToggle(faces, false), ["/f/AMONO-regular.otf", "/f/AMONOVF.ttf"]);
+  // a static file with a style the variable one lacks is still switched on
+  const extra: FontFace = { ...stat, path: "/f/AMONO-outline.otf", id: "x", style: "Outline", postscriptName: "AMONO-outline", active: false };
+  for (const f of faces) f.active = false;
+  assert.deepEqual(pathsToToggle([...faces, extra], true), ["/f/AMONOVF.ttf", "/f/AMONO-outline.otf"]);
+});
