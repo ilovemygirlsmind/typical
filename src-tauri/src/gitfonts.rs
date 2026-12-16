@@ -383,6 +383,13 @@ pub fn windows_cant_hold(path: &str) -> bool {
 pub fn sparse_exclude(path: &str) -> String {
     let mut line = String::from("!/");
     for c in path.chars() {
+        // A control character (the carriage return in macOS's "Icon\r" files) can't be written
+        // into the rules file: git drops a trailing \r from each line. A one-character wildcard
+        // stands in for it.
+        if c.is_control() {
+            line.push('?');
+            continue;
+        }
         if c.is_ascii() && !(c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-')) {
             line.push('\\');
         }
@@ -1092,6 +1099,13 @@ fn tail(log: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn sparse_exclude_covers_mac_icon_files() {
+        assert!(windows_cant_hold("sources/Icon\r"));
+        assert_eq!(sparse_exclude("sources/Icon\r"), "!/sources/Icon?");
+    }
+
     use super::*;
 
     #[test]
