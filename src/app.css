@@ -6505,6 +6505,10 @@ body.card-dragging .nav-row[data-drop] {
   font-weight: inherit;
   letter-spacing: normal;
 }
+/* The letters of a preview: the one part of a card that starts typing when clicked. */
+.preview-edit {
+  cursor: text;
+}
 textarea.inline-sample {
   resize: none;
   overflow: hidden;

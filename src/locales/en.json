@@ -426,7 +426,7 @@
   "tour.welcome.title": "Welcome to Typical",
   "tour.welcome.body": "This tour points at each part of the window and says what it does. Use the arrow keys or Enter to move on, and Esc to leave. You can replay it any time from Settings, under About.",
   "tour.sample.title": "Your own sample text",
-  "tour.sample.body": "Double-click any preview and type: your text replaces the preview in every card. AA shows it in capitals, AV evens out the spacing, and the arrow brings the default sentence back.",
+  "tour.sample.body": "Click the letters of any preview and type: your text replaces the preview in every card. AA shows it in capitals, AV evens out the spacing, and the arrow brings the default sentence back.",
   "tour.size.title": "Preview size",
   "tour.size.body": "Sets the size of every preview. The keys below do the same, and so does scrolling while you hold {mod}.",
   "tour.search.title": "Search",
@@ -1064,7 +1064,7 @@
   "drag.tagged_other": "Tagged {count} fonts {tag}",
   "drag.ghost_other": "{count} fonts",
   "drag.ghost_one": "{count} font",
-  "card.editSample": "Double-click to type your own sample text",
+  "card.editSample": "Click the letters to type your own sample text",
   "card.sampleText": "Sample text",
   "adobe.name": "Adobe Fonts",
   "adobe.short": "Adobe",
@@ -1098,5 +1098,6 @@
   "adobe.activateHint": "Opens this family's page on fonts.adobe.com",
   "adobe.emptyTitle": "No Adobe Fonts here yet",
   "adobe.emptyBody": "Fonts you activate on Adobe Fonts appear here once Creative Cloud has brought them to this computer.",
-  "source.adobe": "From Adobe Fonts"
+  "source.adobe": "From Adobe Fonts",
+  "sc.editSample": "Type sample text into the selected font"
 }

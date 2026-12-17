@@ -204,10 +204,10 @@
   "drag.tagged_other": "Tagged {count} fonts {tag}",
   "drag.ghost_other": "{count} fonts",
   "drag.ghost_one": "{count} font",
-  "card.editSample": "Double-click to type your own sample text",
+  "card.editSample": "Click the letters to type your own sample text",
   "card.sampleText": "Sample text",
   "tour.sample.title": "Your own sample text",
-  "tour.sample.body": "Double-click any preview and type: your text replaces the preview in every card. AA shows it in capitals, AV evens out the spacing, and the arrow brings the default sentence back.",
+  "tour.sample.body": "Click the letters of any preview and type: your text replaces the preview in every card. AA shows it in capitals, AV evens out the spacing, and the arrow brings the default sentence back.",
   "adobe.name": "Adobe Fonts",
   "adobe.short": "Adobe",
   "adobe.mark": "From Adobe Fonts. Creative Cloud keeps the files; Typical only shows them.",
@@ -240,5 +240,6 @@
   "adobe.activateHint": "Opens this family's page on fonts.adobe.com",
   "adobe.emptyTitle": "No Adobe Fonts here yet",
   "adobe.emptyBody": "Fonts you activate on Adobe Fonts appear here once Creative Cloud has brought them to this computer.",
-  "source.adobe": "From Adobe Fonts"
+  "source.adobe": "From Adobe Fonts",
+  "sc.editSample": "Type sample text into the selected font"
 }

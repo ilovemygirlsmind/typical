@@ -8,7 +8,7 @@ import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, staggerDelay } from "../design/springs";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
-import { InlineSampleInput, startInlineEdit, useInlineEdit } from "./InlineSample";
+import { InlineSampleInput, editFromClick, useInlineEdit } from "./InlineSample";
 import { useFontCss } from "../lib/fontLoader";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { buildFamilyMenu } from "../lib/menus";
@@ -100,20 +100,22 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
         ) : (
           <span
             className="cover-specimen"
-            title={fontFamily ? t("card.editSample") : undefined}
             style={{
               fontFamily: fontFamily ?? undefined,
               fontSize: Math.min(SIZES[sizeIndex], 44),
               fontStyle: lead.italic ? "italic" : "normal",
               opacity: fontFamily ? 1 : 0,
             }}
-            onDoubleClick={(e) => {
-              if (!fontFamily) return;
-              e.stopPropagation();
-              startInlineEdit(family.name);
-            }}
           >
-            {spacedText(spaced, text)}
+            <span
+              className="preview-edit"
+              title={fontFamily ? t("card.editSample") : undefined}
+              onClick={(e) => {
+                if (fontFamily && !justDragged()) editFromClick(e, family.name);
+              }}
+            >
+              {spacedText(spaced, text)}
+            </span>
           </span>
         )}
         <SelectBox family={family.name} className="cover-select" />

@@ -11,7 +11,7 @@ import { useInkPadding } from "../lib/inkFit";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { openTagChipMenu } from "./TagColorPicker";
 import { useMakerOf } from "./useMakers";
-import { InlineSampleInput, startInlineEdit, useInlineEdit } from "./InlineSample";
+import { InlineSampleInput, editFromClick, useInlineEdit } from "./InlineSample";
 import { makerKey } from "../lib/makers";
 import { tagColor } from "../lib/tagColors";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
@@ -422,7 +422,6 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                   <motion.p
                     key="real"
                     className="preview-text"
-                    title={t("card.editSample")}
                     style={{
                       ...ink,
                       fontFamily,
@@ -432,12 +431,16 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={spring}
-                    onDoubleClick={(e) => {
-                      e.stopPropagation();
-                      startInlineEdit(family.name);
-                    }}
                   >
-                    {spacedText(spaced, text)}
+                    <span
+                      className="preview-edit"
+                      title={t("card.editSample")}
+                      onClick={(e) => {
+                        if (!justDragged()) editFromClick(e, family.name);
+                      }}
+                    >
+                      {spacedText(spaced, text)}
+                    </span>
                   </motion.p>
                 ) : failed ? (
                   <p key="failed" className="preview-text preview-failed">

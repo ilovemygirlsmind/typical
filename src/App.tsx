@@ -18,6 +18,7 @@ import { TrashView } from "./components/TrashView";
 import { OnlineView } from "./components/OnlineView";
 import { ReposView } from "./components/ReposView";
 import { AdobeView } from "./components/AdobeView";
+import { startInlineEdit } from "./components/InlineSample";
 import { useCloudStore } from "./state/cloudStore";
 import { checkForUpdate } from "./lib/updater";
 import { TagColorPicker } from "./components/TagColorPicker";
@@ -372,6 +373,19 @@ export default function App() {
         e.preventDefault();
         const st = useFontStore.getState();
         st.setHelpOpen(!st.helpOpen);
+      }
+
+      // F2 types into the selected font's preview, where the card or tile is on screen.
+      if (e.key === "F2" && !inField) {
+        const st = useFontStore.getState();
+        const name = st.selectedFamily;
+        const shown = name
+          ? [...document.querySelectorAll<HTMLElement>(".family-card, .cover-card")].some((el) => el.dataset.family === name)
+          : false;
+        if (name && shown && !st.compare && !st.settingsOpen && !st.helpOpen && !st.paletteOpen) {
+          e.preventDefault();
+          startInlineEdit(name);
+        }
       }
 
       if ((e.key === "u" || e.key === "U") && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {

@@ -1194,5 +1194,6 @@
   "adobe.activateHint": "Opens this family's page on fonts.adobe.com",
   "adobe.emptyTitle": "No Adobe Fonts here yet",
   "adobe.emptyBody": "Fonts you activate on Adobe Fonts appear here once Creative Cloud has brought them to this computer.",
-  "source.adobe": "From Adobe Fonts"
+  "source.adobe": "From Adobe Fonts",
+  "sc.editSample": "Type sample text into the selected font"
 }
