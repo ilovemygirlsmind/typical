@@ -19,7 +19,7 @@ import { buildFamilyMenu } from "../lib/menus";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { activeConflictsFor, conflictsFor, SIZES, useFontStore, type Family } from "../state/fontStore";
 import { playStar } from "../lib/sound";
-import { formatLabel, previewText, styleGroups, type StyleGroup } from "../lib/familyState";
+import { formatLabel, previewFace, previewText, styleGroups, type StyleGroup } from "../lib/familyState";
 import { useT } from "../lib/i18n";
 import { SelectBox } from "./SelectBox";
 
@@ -208,7 +208,8 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   useEffect(() => setExpanded(expandAll), [expandAll]);
 
   const size = SIZES[sizeIndex];
-  const lead = family.faces.find((f) => f.style === "Regular") ?? family.faces[0];
+  const previewWeight = useFontStore((s) => s.previewWeight);
+  const { face: lead, variation } = useMemo(() => previewFace(family.faces, previewWeight), [family.faces, previewWeight]);
   const { fontFamily, failed } = useFontCss(lead);
   const text = useOwnText(fontFamily, lead, previewText(sampleText, family.name, previewUppercase));
   const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
@@ -416,7 +417,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                   <InlineSampleInput
                     key="edit"
                     className="preview-text"
-                    style={{ ...ink, fontFamily, fontSize: size, fontStyle: lead.italic ? "italic" : "normal" }}
+                    style={{ ...ink, fontFamily, fontSize: size, fontStyle: lead.italic ? "italic" : "normal", fontVariationSettings: variation }}
                   />
                 ) : fontFamily ? (
                   <motion.p
@@ -427,6 +428,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                       fontFamily,
                       fontSize: size,
                       fontStyle: lead.italic ? "italic" : "normal",
+                      fontVariationSettings: variation,
                     }}
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}

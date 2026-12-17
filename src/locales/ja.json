@@ -1051,5 +1051,14 @@
   "adobe.emptyTitle": "No Adobe Fonts here yet",
   "adobe.emptyBody": "Fonts you activate on Adobe Fonts appear here once Creative Cloud has brought them to this computer.",
   "source.adobe": "From Adobe Fonts",
-  "sc.editSample": "Type sample text into the selected font"
+  "sc.editSample": "Type sample text into the selected font",
+  "top.previewWeight": "Preview weight: {weight}",
+  "top.previewWeightTitle": "Preview weight",
+  "top.previewWeightNote": "Each family shows its nearest weight; variable fonts go to the exact weight. A family with only one style stays as it is.",
+  "weight.thin": "Thin",
+  "weight.light": "Light",
+  "weight.regular": "Regular",
+  "weight.medium": "Medium",
+  "weight.bold": "Bold",
+  "weight.black": "Black"
 }

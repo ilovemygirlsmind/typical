@@ -25,6 +25,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { springSnappy, springSoft } from "../design/springs";
 import { familiesFor, SIZES, useFontStore, type SortMode } from "../state/fontStore";
 import { makerKey } from "../lib/makers";
+import { PREVIEW_WEIGHTS } from "../lib/familyState";
 import { useMakerOf } from "./useMakers";
 import { useCloudStore } from "../state/cloudStore";
 import type { Classification, FontFormat } from "../lib/ipc";
@@ -132,6 +133,88 @@ const CLASS_SAMPLE_FONTS: Record<(typeof CLASS_FILTERS)[number], string> = {
   display: 'Impact, Haettenschweiler, "Arial Black", sans-serif',
   script: '"Segoe Script", "Snell Roundhand", "Brush Script MT", cursive',
 };
+
+const WEIGHT_NAMES: Record<number, TKey> = {
+  100: "weight.thin",
+  300: "weight.light",
+  400: "weight.regular",
+  500: "weight.medium",
+  700: "weight.bold",
+  900: "weight.black",
+};
+
+/** The weight previews are shown in: one button in the text tools, opening a row of weights. */
+function WeightMenu() {
+  const t = useT();
+  const weight = useFontStore((s) => s.previewWeight);
+  const setWeight = useFontStore((s) => s.setPreviewWeight);
+  const [open, setOpen] = useState(false);
+  const current = weight ?? 400;
+  const label = t("top.previewWeight", { weight: t(WEIGHT_NAMES[current] ?? "weight.regular") });
+
+  return (
+    <>
+      <button
+        className={`text-tool weight-tool ${weight !== null ? "text-tool-on" : ""}`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span style={{ fontWeight: current }}>Aa</span>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <div className="menu-backdrop" onClick={() => setOpen(false)} />
+            <motion.div
+              className="sort-menu style-menu weight-menu glass-e3"
+              initial={{ opacity: 0, y: -6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.13 } }}
+              transition={springSnappy}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setOpen(false);
+                }
+              }}
+            >
+              <div className="style-menu-head">
+                <span className="filter-heading">{t("top.previewWeightTitle")}</span>
+              </div>
+              <div className="style-tiles" role="radiogroup" aria-label={t("top.previewWeightTitle")}>
+                {PREVIEW_WEIGHTS.map((w) => {
+                  const on = current === w;
+                  return (
+                    <button
+                      key={w}
+                      role="radio"
+                      aria-checked={on}
+                      className={`style-tile ${on ? "is-on" : ""}`}
+                      onClick={() => {
+                        setWeight(w);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="style-tile-sample" style={{ fontWeight: w }} aria-hidden="true">
+                        Ag
+                      </span>
+                      <span className="style-tile-name">{t(WEIGHT_NAMES[w])}</span>
+                      <span className="style-tile-count tabular">{w}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="weight-menu-note">{t("top.previewWeightNote")}</p>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
 
 function StyleMenu() {
   const t = useT();
@@ -863,6 +946,7 @@ export function TopBar() {
         >
           AV
         </button>
+        <WeightMenu />
         {sampleText !== t("preview.defaultSample") && (
           <button
             className="text-tool"

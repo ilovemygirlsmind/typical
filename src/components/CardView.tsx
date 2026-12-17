@@ -3,7 +3,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { motion } from "motion/react";
 import { ImagePlus, Star } from "lucide-react";
 import { ManagedLock } from "./AdobeMark";
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, staggerDelay } from "../design/springs";
 import { openContextMenu } from "../design/primitives/ContextMenu";
@@ -16,7 +16,7 @@ import { playStar } from "../lib/sound";
 import { useT } from "../lib/i18n";
 import { SIZES, useFontStore, type Family } from "../state/fontStore";
 import { SelectBox } from "./SelectBox";
-import { previewText } from "../lib/familyState";
+import { previewFace, previewText } from "../lib/familyState";
 
 const MIN_TILE = 220;
 const GAP = 14;
@@ -44,7 +44,8 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
 
   useEffect(() => setBroken(false), [cover]);
 
-  const lead = family.faces.find((f) => f.style === "Regular") ?? family.faces[0];
+  const previewWeight = useFontStore((s) => s.previewWeight);
+  const { face: lead, variation } = useMemo(() => previewFace(family.faces, previewWeight), [family.faces, previewWeight]);
   const showImage = Boolean(cover) && !broken;
   const { fontFamily } = useFontCss(showImage ? null : lead);
   const text = previewText(sampleText, family.name, previewUppercase);
@@ -95,7 +96,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
           <InlineSampleInput
             multiline
             className="cover-specimen"
-            style={{ fontFamily, fontSize: Math.min(SIZES[sizeIndex], 44), fontStyle: lead.italic ? "italic" : "normal" }}
+            style={{ fontFamily, fontSize: Math.min(SIZES[sizeIndex], 44), fontStyle: lead.italic ? "italic" : "normal", fontVariationSettings: variation }}
           />
         ) : (
           <span
@@ -104,6 +105,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
               fontFamily: fontFamily ?? undefined,
               fontSize: Math.min(SIZES[sizeIndex], 44),
               fontStyle: lead.italic ? "italic" : "normal",
+              fontVariationSettings: variation,
               opacity: fontFamily ? 1 : 0,
             }}
           >

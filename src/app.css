@@ -6523,6 +6523,7 @@ textarea.inline-sample {
 /* AA, AV and reset: one joined group of toolbar-height buttons (the sample text itself is typed
    into a preview). */
 .text-tools {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   height: var(--control-h);
@@ -6544,11 +6545,11 @@ textarea.inline-sample {
   border-radius: 0;
   transition: color var(--t-quick) ease, background var(--t-quick) ease, border-color var(--t-quick) ease;
 }
-.text-tool:first-child {
+.text-tool:first-of-type {
   margin-left: 0;
   border-radius: var(--r-sm) 0 0 var(--r-sm);
 }
-.text-tool:last-child {
+.text-tool:last-of-type {
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
 .text-tool:hover {
@@ -6668,4 +6669,29 @@ textarea.inline-sample {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The preview weight: an "Aa" in the chosen weight, opening a row of weights under the tools. */
+.weight-tool {
+  font-size: var(--fs-12);
+  letter-spacing: 0;
+}
+.weight-tool > span {
+  display: block;
+  line-height: 1;
+}
+.weight-menu {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
+}
+.weight-menu .style-tiles {
+  grid-template-columns: repeat(6, 72px);
+}
+.weight-menu-note {
+  max-width: 432px;
+  margin: 8px 2px 0;
+  font-size: var(--fs-11);
+  line-height: 1.4;
+  color: var(--text-tertiary);
 }

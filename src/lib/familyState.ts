@@ -112,3 +112,45 @@ export function styleGroups(faces: FontFace[]): StyleGroup[] {
   }
   return groups.sort((a, b) => a.weight - b.weight || Number(a.italic) - Number(b.italic));
 }
+
+/** The weights the toolbar's weight choice offers for previews. 400 is the family's own
+ *  Regular, as previews have always shown it. */
+export const PREVIEW_WEIGHTS = [100, 300, 400, 500, 700, 900] as const;
+
+interface WeightedFace {
+  style: string;
+  weight: number;
+  italic: boolean;
+  isVariable: boolean;
+  axes: { tag: string; min: number; max: number }[];
+}
+
+/** The style a family previews in at a chosen weight. A family with that weight shows it; a
+ *  variable font is set to it along its weight axis (`variation`); otherwise the nearest weight
+ *  it has, leaning the way asked (heavier for bold, lighter for thin). Never a faked weight:
+ *  a family with one style always shows that style. Upright styles come before italics. */
+export function previewFace<F extends WeightedFace>(
+  faces: readonly F[],
+  weight: number | null,
+): { face: F; variation?: string } {
+  const regular = faces.find((f) => f.style === "Regular") ?? faces[0];
+  if (weight === null || weight === 400 || faces.length === 0) return { face: regular };
+  const upright = faces.filter((f) => !f.italic);
+  const pool = upright.length > 0 ? upright : [...faces];
+
+  const exact = pool.find((f) => !f.isVariable && f.weight === weight);
+  if (exact) return { face: exact };
+  for (const f of pool) {
+    const axis = f.isVariable ? f.axes.find((a) => a.tag === "wght") : undefined;
+    if (axis && axis.max > axis.min) {
+      const w = Math.min(axis.max, Math.max(axis.min, weight));
+      return { face: f, variation: `"wght" ${w}` };
+    }
+  }
+  const lean = weight > 400 ? 1 : -1;
+  const best = [...pool].sort((a, b) => {
+    const d = Math.abs(a.weight - weight) - Math.abs(b.weight - weight);
+    return d !== 0 ? d : lean * (b.weight - a.weight);
+  })[0];
+  return { face: best };
+}

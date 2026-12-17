@@ -5,6 +5,7 @@ import {
   familyActivation,
   formatLabel,
   pathsToToggle,
+  previewFace,
   previewText,
   sortFormats,
   styleGroups,
@@ -148,4 +149,23 @@ test("switching on a family with a variable and a static copy of a style uses th
   const extra: FontFace = { ...stat, path: "/f/AMONO-outline.otf", id: "x", style: "Outline", postscriptName: "AMONO-outline", active: false };
   for (const f of faces) f.active = false;
   assert.deepEqual(pathsToToggle([...faces, extra], true), ["/f/AMONOVF.ttf", "/f/AMONO-outline.otf"]);
+});
+
+test("previews pick the weight asked for, the nearest one, or a variable font's own axis", () => {
+  const f = (style: string, weight: number, extra: Partial<FontFace> = {}) =>
+    ({ style, weight, italic: false, isVariable: false, axes: [], ...extra }) as unknown as FontFace;
+  const statics = [f("Light", 300), f("Regular", 400), f("Bold Italic", 700, { italic: true }), f("Semibold", 600), f("ExtraBold", 800)];
+  assert.equal(previewFace(statics, null).face.style, "Regular");
+  assert.equal(previewFace(statics, 400).face.style, "Regular");
+  assert.equal(previewFace(statics, 300).face.style, "Light");
+  assert.equal(previewFace(statics, 100).face.style, "Light", "nearest lighter");
+  assert.equal(previewFace(statics, 700).face.style, "ExtraBold", "upright first, leaning heavier on a tie");
+  assert.equal(previewFace(statics, 900).face.style, "ExtraBold");
+
+  const vf = [f("Regular", 400, { isVariable: true, axes: [{ tag: "wght", min: 200, max: 800, default: 400 }] })];
+  assert.deepEqual(previewFace(vf, 700), { face: vf[0], variation: '"wght" 700' });
+  assert.deepEqual(previewFace(vf, 100), { face: vf[0], variation: '"wght" 200' }, "held inside the axis");
+
+  const single = [f("Regular", 400)];
+  assert.deepEqual(previewFace(single, 900), { face: single[0] }, "never a faked weight");
 });

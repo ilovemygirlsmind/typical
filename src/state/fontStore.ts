@@ -202,6 +202,8 @@ interface FontStore {
   previewUppercase: boolean;
   /** Respace previews from the letters' shapes (like optical kerning). */
   evenSpacing: boolean;
+  /** The weight previews are shown in (null: each family's Regular). */
+  previewWeight: number | null;
   sort: SortMode;
   search: string;
 
@@ -324,6 +326,7 @@ interface FontStore {
   setGlyphSize: (px: number) => void;
   setPreviewUppercase: (on: boolean) => void;
   setEvenSpacing: (on: boolean) => void;
+  setPreviewWeight: (weight: number | null) => void;
   setTagColor: (tag: string, color: string | null) => void;
   setTagColors: (colors: Record<string, string>) => void;
   setEditTagColor: (edit: { tag: string; x: number; y: number } | null) => void;
@@ -387,6 +390,7 @@ function persistPrefs(get: () => FontStore) {
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
       evenSpacing: s.evenSpacing,
+      previewWeight: s.previewWeight,
       tagColors: s.tagColors,
       sort: s.sort,
       panelWidth: s.panelWidth,
@@ -489,6 +493,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   glyphSize: GLYPH_SIZE_DEFAULT,
   previewUppercase: false,
   evenSpacing: false,
+  previewWeight: null,
   sort: "name",
   search: "",
   classFilter: [],
@@ -531,6 +536,8 @@ export const useFontStore = create<FontStore>((set, get) => ({
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
         evenSpacing: prefs.evenSpacing === true,
+        previewWeight:
+          typeof prefs.previewWeight === "number" && prefs.previewWeight !== 400 ? prefs.previewWeight : null,
         tagColors:
           prefs.tagColors && typeof prefs.tagColors === "object" ? (prefs.tagColors as Record<string, string>) : {},
         sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
@@ -1841,6 +1848,10 @@ export const useFontStore = create<FontStore>((set, get) => ({
   },
   setEvenSpacing: (evenSpacing) => {
     set({ evenSpacing });
+    persistPrefs(get);
+  },
+  setPreviewWeight: (weight) => {
+    set({ previewWeight: weight === 400 ? null : weight });
     persistPrefs(get);
   },
   setTagColor: (tag, color) => {
