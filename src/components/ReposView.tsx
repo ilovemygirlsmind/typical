@@ -249,6 +249,7 @@ function RepoCard({ repo }: { repo: Repo }) {
           )}
         </div>
         <div className="repo-status">{status.join(" · ")}</div>
+        {repo.about && <div className="repo-about">{repo.about}</div>}
         <div className="repo-families">
           {repo.fonts === 0
             ? t(repo.hasSources ? "repos.sourcesOnly" : "repos.noFonts")

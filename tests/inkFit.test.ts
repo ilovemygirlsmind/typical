@@ -18,14 +18,14 @@ test("ordinary text needs no extra room", () => {
 });
 
 test("glyphs taller than the line get room above and below", () => {
-  const pad = inkOverflow(metrics({ actualBoundingBoxAscent: 40, actualBoundingBoxDescent: 20 }), 24, 1.15);
-  assert.ok(pad.top >= 20);
-  assert.ok(pad.bottom >= 14);
+  const pad = inkOverflow(metrics({ actualBoundingBoxAscent: 28, actualBoundingBoxDescent: 11 }), 24, 1.15);
+  assert.ok(pad.top >= 5);
+  assert.ok(pad.bottom >= 3);
   assert.equal(pad.left, 0);
 });
 
 test("swashes past the start and end of the text get room on the sides", () => {
-  const pad = inkOverflow(metrics({ actualBoundingBoxLeft: 7.2, actualBoundingBoxRight: 109 }), 24, 1.15);
+  const pad = inkOverflow(metrics({ actualBoundingBoxLeft: 7.2, actualBoundingBoxRight: 109 }), 48, 1.15);
   assert.equal(pad.left, 8);
   assert.equal(pad.right, 9);
 });
@@ -41,4 +41,13 @@ test("older engines without font metrics still get a sensible answer", () => {
     1.15,
   );
   assert.ok(pad.top > 0);
+});
+
+test("ink far outside the line is padded only up to a quarter of the size", () => {
+  const pad = inkOverflow(
+    { width: 500, actualBoundingBoxAscent: 140, actualBoundingBoxDescent: 120, actualBoundingBoxLeft: 60, actualBoundingBoxRight: 600, fontBoundingBoxAscent: 40, fontBoundingBoxDescent: 10 },
+    48,
+    1.15,
+  );
+  assert.deepEqual(pad, { top: 12, right: 12, bottom: 12, left: 12 });
 });

@@ -17,12 +17,17 @@ export interface InkPadding {
   left: number;
 }
 
+/** The most padding a preview gets on any side, as a share of its size. */
+export const MAX_OVERHANG = 0.25;
+
 export function inkOverflow(m: InkMetrics, size: number, lineHeight: number): InkPadding {
   const ascent = m.fontBoundingBoxAscent ?? size * 0.8;
   const descent = m.fontBoundingBoxDescent ?? size * 0.2;
   const line = size * lineHeight;
   const baseline = (line - (ascent + descent)) / 2 + ascent;
-  const past = (amount: number) => Math.max(0, Math.ceil(amount));
+  // Room for ink that reaches past the line (swashes, accents), but never more than a quarter of
+  // the size: some fonts' outlines reach far out (Fungal's specks) and would float the text.
+  const past = (amount: number) => Math.min(Math.ceil(size * MAX_OVERHANG), Math.max(0, Math.ceil(amount)));
   return {
     top: past(m.actualBoundingBoxAscent - baseline),
     bottom: past(m.actualBoundingBoxDescent - (line - baseline)),

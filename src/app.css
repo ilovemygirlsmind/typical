@@ -6695,3 +6695,16 @@ textarea.inline-sample {
   line-height: 1.4;
   color: var(--text-tertiary);
 }
+
+/* A line about the typeface, for repos Typical knows something about. */
+.detail-about {
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.repo-about {
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-secondary);
+  max-width: 70ch;
+}

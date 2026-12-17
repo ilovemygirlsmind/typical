@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, staggerDelay } from "../design/springs";
 import { useT } from "../lib/i18n";
-import { groupRelated, suffixOf, type Row } from "../lib/related";
+import { groupRelated, rememberGroups, suffixOf, type Row } from "../lib/related";
 import { FamilyCard } from "./FamilyCard";
 import type { Family } from "../state/fontStore";
 import { SIZES, useFontStore } from "../state/fontStore";
@@ -76,10 +76,17 @@ export function FontGrid({ families }: { families: Family[] }) {
   const grouping = useFontStore((s) => s.groupRelated);
   const estimate = 120 + SIZES[sizeIndex] * 1.5;
 
-  const rows = useMemo<Row<Family>[]>(
-    () => (grouping ? groupRelated(families) : families.map((family) => ({ kind: "one", family }))),
-    [families, grouping],
-  );
+  const groupLeads = useFontStore((s) => s.groupLeads);
+  const rows = useMemo<Row<Family>[]>(() => {
+    const out: Row<Family>[] = grouping
+      ? groupRelated(families, {
+          leads: new Set(groupLeads),
+          italicOnly: (f) => f.faces.length > 0 && f.faces.every((face) => face.italic),
+        })
+      : families.map((family) => ({ kind: "one", family }));
+    rememberGroups(out);
+    return out;
+  }, [families, grouping, groupLeads]);
   const rowName = (row: Row<Family>) => (row.kind === "one" ? row.family.name : row.base.name);
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set());
   const toggleGroup = useCallback((name: string) => {

@@ -47,6 +47,32 @@ pub struct Repo {
     pub branch: Option<String>,
     pub dirty: usize,
     pub error: Option<String>,
+    /// A line about the typeface, for repos Typical knows something about (`known_repo`).
+    pub about: Option<String>,
+}
+
+/// What Typical knows about a few repos: which of their font files are the finished typeface,
+/// and a line saying what it is.
+pub struct KnownRepo {
+    /// Only font files whose name contains this are taken.
+    pub keep_name: &'static str,
+    pub about: &'static str,
+}
+
+pub fn known_repo(url: &str) -> Option<KnownRepo> {
+    let u = url.to_ascii_lowercase();
+    if u.contains("github.com/xavierklein/versionfont") {
+        return Some(KnownRepo {
+            keep_name: "skeletor",
+            about: "Version is a typeface about versioning: every letter is drawn in stages, and each build holds only the letters that existed at its stage, so most builds are missing letters on purpose. Typical keeps the complete \u{201c}skeletor\u{201d} builds, which differ in stroke weight.",
+        });
+    }
+    None
+}
+
+/// True when a repo's fonts were picked before Typical knew the rule for it.
+pub fn needs_known_rule(repo: &Repo) -> bool {
+    known_repo(&repo.url).is_some_and(|k| repo.about.as_deref() != Some(k.about))
 }
 
 pub fn repos_root() -> PathBuf {
@@ -760,6 +786,20 @@ fn refresh_fonts(repo: &mut Repo, keep_static: bool) -> Result<(), String> {
     } else {
         built
     };
+    let known = known_repo(&repo.url);
+    let picks: Vec<PathBuf> = match &known {
+        Some(k) => {
+            let kept: Vec<PathBuf> = picks
+                .iter()
+                .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().contains(k.keep_name)))
+                .cloned()
+                .collect();
+            // Should the repo stop using the name, keep everything rather than nothing.
+            if kept.is_empty() { picks } else { kept }
+        }
+        None => picks,
+    };
+    repo.about = known.map(|k| k.about.to_string());
     repo.has_sources = builder_config(&source_root).is_some() || !find_sources(&source_root).is_empty();
     repo.families = family_names(&picks);
     repo.fonts = materialize(Path::new(&repo.fonts_dir), &picks)?;
@@ -945,6 +985,17 @@ pub fn plan_link(state: &AppState, path: &str) -> Result<Repo, String> {
         track: "branch".into(),
         ..Repo::default()
     })
+}
+
+/// Applies `known_repo` rules to repos picked before the rule existed. Local files only.
+pub fn apply_known_rules(repos: &mut [Repo], keep_static: bool) -> bool {
+    let mut changed = false;
+    for repo in repos.iter_mut().filter(|r| needs_known_rule(r)) {
+        if refresh_fonts(repo, keep_static).is_ok() {
+            changed = true;
+        }
+    }
+    changed
 }
 
 pub fn refresh_local(mut repo: Repo, keep_static: bool) -> Repo {

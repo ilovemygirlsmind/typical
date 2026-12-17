@@ -144,8 +144,14 @@ fn get_repo(app: &tauri::AppHandle, id: &str) -> Result<Repo, String> {
 }
 
 #[tauri::command]
-pub fn repo_list(store: State<Store>) -> Result<Vec<Repo>, String> {
-    Ok(lock(&store)?.repos.clone())
+pub fn repo_list(app: tauri::AppHandle, store: State<Store>) -> Result<Vec<Repo>, String> {
+    let mut state = lock(&store)?;
+    let keep = state.keep_static_styles;
+    if gitfonts::apply_known_rules(&mut state.repos, keep) {
+        let _ = crate::store::save(&state);
+        let _ = tauri::Emitter::emit(&app, "fonts:changed", ());
+    }
+    Ok(state.repos.clone())
 }
 
 #[tauri::command]

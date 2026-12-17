@@ -198,6 +198,8 @@ interface FontStore {
   expandStyles: boolean;
   /** Tuck families named as offshoots of another ("X Mono" under "X") into one group. */
   groupRelated: boolean;
+  /** Families chosen by hand to lead their group of related families. */
+  groupLeads: string[];
   glyphSize: number;
   previewUppercase: boolean;
   /** Respace previews from the letters' shapes (like optical kerning). */
@@ -326,6 +328,8 @@ interface FontStore {
   setGlyphSize: (px: number) => void;
   setPreviewUppercase: (on: boolean) => void;
   setEvenSpacing: (on: boolean) => void;
+  /** Makes `family` lead its group; `group` is every name in that group. */
+  setGroupLead: (family: string, group: readonly string[]) => void;
   setPreviewWeight: (weight: number | null) => void;
   setTagColor: (tag: string, color: string | null) => void;
   setTagColors: (colors: Record<string, string>) => void;
@@ -340,6 +344,9 @@ interface FontStore {
   exportLibraryData: (dest: string) => Promise<void>;
   importLibraryData: (src: string) => Promise<void>;
   setNav: (n: Nav) => void;
+  /** Back and forward through the views visited (mouse side buttons, Alt+←/→). */
+  navBack: () => void;
+  navForward: () => void;
   select: (family: string | null) => void;
 }
 
@@ -387,6 +394,7 @@ function persistPrefs(get: () => FontStore) {
       viewMode: s.viewMode,
       expandStyles: s.expandStyles,
       groupRelated: s.groupRelated,
+      groupLeads: s.groupLeads,
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
       evenSpacing: s.evenSpacing,
@@ -490,6 +498,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   viewMode: "grid",
   expandStyles: false,
   groupRelated: true,
+  groupLeads: [],
   glyphSize: GLYPH_SIZE_DEFAULT,
   previewUppercase: false,
   evenSpacing: false,
@@ -530,6 +539,9 @@ export const useFontStore = create<FontStore>((set, get) => ({
           : "grid",
         expandStyles: prefs.expandStyles === true,
         groupRelated: prefs.groupRelated !== false,
+        groupLeads: Array.isArray(prefs.groupLeads)
+          ? prefs.groupLeads.filter((n): n is string => typeof n === "string")
+          : [],
         glyphSize:
           typeof prefs.glyphSize === "number"
             ? clampGlyphSize(prefs.glyphSize)
@@ -1846,6 +1858,11 @@ export const useFontStore = create<FontStore>((set, get) => ({
     set({ previewUppercase });
     persistPrefs(get);
   },
+  setGroupLead: (family, group) => {
+    const others = new Set(group);
+    set({ groupLeads: [...get().groupLeads.filter((n) => !others.has(n)), family] });
+    persistPrefs(get);
+  },
   setEvenSpacing: (evenSpacing) => {
     set({ evenSpacing });
     persistPrefs(get);
@@ -2041,10 +2058,39 @@ export const useFontStore = create<FontStore>((set, get) => ({
       toast.error(t("toast.importFailed"), String(e));
     }
   },
-  setNav: (nav) => set({ nav, selectedFamily: null, selection: [] }),
+  setNav: (nav) => {
+    const here = { nav: get().nav, selectedFamily: get().selectedFamily };
+    if (sameNav(here.nav, nav)) {
+      set({ selectedFamily: null, selection: [] });
+      return;
+    }
+    navHistory.back.push(here);
+    if (navHistory.back.length > 100) navHistory.back.shift();
+    navHistory.forward = [];
+    set({ nav, selectedFamily: null, selection: [] });
+  },
+  navBack: () => {
+    const to = navHistory.back.pop();
+    if (!to) return;
+    navHistory.forward.push({ nav: get().nav, selectedFamily: get().selectedFamily });
+    set({ nav: to.nav, selectedFamily: to.selectedFamily, selection: to.selectedFamily ? [to.selectedFamily] : [] });
+  },
+  navForward: () => {
+    const to = navHistory.forward.pop();
+    if (!to) return;
+    navHistory.back.push({ nav: get().nav, selectedFamily: get().selectedFamily });
+    set({ nav: to.nav, selectedFamily: to.selectedFamily, selection: to.selectedFamily ? [to.selectedFamily] : [] });
+  },
   select: (selectedFamily) =>
     set({ selectedFamily, selection: selectedFamily ? [selectedFamily] : [] }),
 }));
+
+/** The views visited, for back and forward. Kept outside the store: nothing draws from it. */
+const navHistory: { back: { nav: Nav; selectedFamily: string | null }[]; forward: { nav: Nav; selectedFamily: string | null }[] } = {
+  back: [],
+  forward: [],
+};
+const sameNav = (a: Nav, b: Nav) => JSON.stringify(a) === JSON.stringify(b);
 
 const styleOrder = (f: FontFace) => f.weight * 2 + (f.italic ? 1 : 0);
 

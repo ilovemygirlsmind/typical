@@ -72,3 +72,13 @@ test("suffix is what the member adds, or its whole name when it doesn't start wi
   assert.equal(suffixOf("0xA000-Dots-Mono", "0xA000"), "Dots-Mono");
   assert.equal(suffixOf("CasablancaAntique", "Casablanca Noir"), "CasablancaAntique");
 });
+
+test("an upright family leads before an italic one, and a hand-picked lead wins", () => {
+  const fams = [{ name: "TGL 0-16", it: true }, { name: "TGL 0-17", it: false }, { name: "TGL 0-17 Alt", it: false }];
+  const italicOnly = (f: { it: boolean }) => f.it;
+  const [row] = groupRelated(fams, { italicOnly });
+  assert.equal(row.kind, "group");
+  assert.equal(row.kind === "group" && row.base.name, "TGL 0-17");
+  const [picked] = groupRelated(fams, { italicOnly, leads: new Set(["TGL 0-17 Alt"]) });
+  assert.equal(picked.kind === "group" && picked.base.name, "TGL 0-17 Alt");
+});

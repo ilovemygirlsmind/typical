@@ -310,6 +310,30 @@ export default function App() {
     window.addEventListener("gesturechange", onGestureChange, wheelOpts);
     window.addEventListener("gestureend", onGestureEnd, wheelOpts);
     window.addEventListener("keydown", onKeyDown);
+    // The mouse's back and forward buttons (and Alt+← / Alt+→) step through the views visited.
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button === 3 || e.button === 4) e.preventDefault();
+    };
+    const onMouseUp = (e: MouseEvent) => {
+      if (e.button !== 3 && e.button !== 4) return;
+      e.preventDefault();
+      const st = useFontStore.getState();
+      if (e.button === 3) st.navBack();
+      else st.navForward();
+    };
+    const onHistoryKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      e.preventDefault();
+      const st = useFontStore.getState();
+      if (e.key === "ArrowLeft") st.navBack();
+      else st.navForward();
+    };
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("keydown", onHistoryKey);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", resetModifiers);
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -344,6 +368,9 @@ export default function App() {
       window.removeEventListener("gesturechange", onGestureChange, wheelOpts);
       window.removeEventListener("gestureend", onGestureEnd, wheelOpts);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("keydown", onHistoryKey);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", resetModifiers);
       document.removeEventListener("visibilitychange", onVisibilityChange);

@@ -1204,5 +1204,8 @@
   "weight.regular": "Regular",
   "weight.medium": "Medium",
   "weight.bold": "Bold",
-  "weight.black": "Black"
+  "weight.black": "Black",
+  "detail.about": "About",
+  "menu.leadGroup": "Show first in its group",
+  "sc.backForward": "Back and forward through views (or the mouse's side buttons)"
 }

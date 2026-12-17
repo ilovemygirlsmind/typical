@@ -76,7 +76,14 @@ function sharedStem(names: string[]): string {
 }
 
 /** Rows in the order of `families`; a group sits where its leading family is. */
-export function groupRelated<F extends { name: string }>(families: readonly F[]): Row<F>[] {
+export interface GroupOptions<F> {
+  /** Families chosen by hand to lead their group. */
+  leads?: ReadonlySet<string>;
+  /** True for a family that is italic only; such a family leads only when nothing upright can. */
+  italicOnly?: (f: F) => boolean;
+}
+
+export function groupRelated<F extends { name: string }>(families: readonly F[], opts: GroupOptions<F> = {}): Row<F>[] {
   const byKey = new Map<string, F[]>();
   for (const f of families) {
     const key = groupKey(f.name);
@@ -127,10 +134,14 @@ export function groupRelated<F extends { name: string }>(families: readonly F[])
     // Names that joined by running parts together share letters, not a whole word.
     const worded = inOrder.filter((f) => groupKey(f.name) === key);
     const stem = worded.length > 0 ? sharedStem(worded.map((f) => f.name)) : inOrder[0].name.trim().slice(0, key.length);
-    // The family named like the shared part leads; failing that, the plainest (shortest) name.
+    // A family chosen by hand leads; then the one named like the shared part; failing that, the
+    // plainest (shortest) name, upright before italic.
+    const pool = worded.length > 0 ? worded : inOrder;
+    const upright = opts.italicOnly ? pool.filter((f) => !opts.italicOnly!(f)) : pool;
     const base =
+      inOrder.find((f) => opts.leads?.has(f.name)) ??
       inOrder.find((f) => f.name.trim().toLowerCase() === stem.toLowerCase()) ??
-      (worded.length > 0 ? worded : inOrder).reduce((best, f) => (f.name.length < best.name.length ? f : best));
+      (upright.length > 0 ? upright : pool).reduce((best, f) => (f.name.length < best.name.length ? f : best));
     lead.set(base, { members: inOrder.filter((f) => f !== base), stem });
     for (const f of inOrder) if (f !== base) follows.add(f);
   }
@@ -142,6 +153,24 @@ export function groupRelated<F extends { name: string }>(families: readonly F[])
     rows.push(group ? { kind: "group", base: f, ...group } : { kind: "one", family: f });
   }
   return rows;
+}
+
+/** The names in each group the card view last drew, by family, so the font menu can offer
+ *  "Show first in group". */
+let lastGroups = new Map<string, readonly string[]>();
+export function rememberGroups<F extends { name: string }>(rows: readonly Row<F>[]) {
+  const next = new Map<string, readonly string[]>();
+  for (const r of rows) {
+    if (r.kind !== "group") continue;
+    const names = [r.base.name, ...r.members.map((m) => m.name)];
+    for (const n of names) next.set(n, names);
+  }
+  lastGroups = next;
+}
+/** The group a family was drawn in, with whether it leads it; null when it isn't in one. */
+export function groupOf(name: string): { names: readonly string[]; leads: boolean } | null {
+  const names = lastGroups.get(name);
+  return names ? { names, leads: names[0] === name } : null;
 }
 
 /** What a member's name adds to the group's stem: "0xA000-Dots-Mono" under "0xA000" is "Dots-Mono". */

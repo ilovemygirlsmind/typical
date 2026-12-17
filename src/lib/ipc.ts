@@ -247,6 +247,8 @@ export interface Repo {
   families: string[];
   fontsDir: string;
   hasSources: boolean;
+  /** A line about the typeface, for repos Typical knows something about. */
+  about?: string | null;
   fromReleaseAssets: boolean;
   branch: string | null;
   dirty: number;

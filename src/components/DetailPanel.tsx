@@ -1154,6 +1154,12 @@ export function DetailPanel() {
                     </dd>
                   </>
                 )}
+                {sourceRepo?.about && (
+                  <>
+                    <dt>{t("detail.about")}</dt>
+                    <dd className="detail-about">{sourceRepo.about}</dd>
+                  </>
+                )}
                 {family.isVariable && lead.axes.length > 0 && (
                   <>
                     <dt>{t("detail.axes")}</dt>

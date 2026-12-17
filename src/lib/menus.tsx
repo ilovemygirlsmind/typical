@@ -1,6 +1,7 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
+  ArrowUpToLine,
   Cloud,
   CloudOff,
   Columns2,
@@ -30,6 +31,7 @@ import { ipc, type FontFace } from "./ipc";
 import { exportSpecimen } from "./specimen";
 import { STUDIO_URL, studioPaths } from "./studio";
 import { adobePage, familyAdobe, ownFaces } from "./adobeFonts";
+import { groupOf } from "./related";
 import { t } from "./i18n";
 import { cloudFontsDir, makeCloudMatcher } from "./cloud";
 import { useCloudStore } from "../state/cloudStore";
@@ -370,6 +372,7 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
   // The first of the person's own files; an Adobe font's file isn't shown or handed out.
   const lead = own[0] ?? null;
   const adobe = familyAdobe(family.faces);
+  const group = s.groupRelated && s.viewMode === "grid" ? groupOf(family.name) : null;
   const collectionNames = Object.keys(s.collections).sort((a, b) =>
     a.localeCompare(b),
   );
@@ -398,6 +401,15 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
             label: t("menu.activateUntilClose"),
             icon: <Timer size={14} strokeWidth={1.5} />,
             action: () => void useFontStore.getState().activateFamilySession(family.name),
+          } satisfies MenuItem,
+        ]
+      : []),
+    ...(group && !group.leads
+      ? [
+          {
+            label: t("menu.leadGroup"),
+            icon: <ArrowUpToLine size={14} strokeWidth={1.5} />,
+            action: () => s.setGroupLead(family.name, group.names),
           } satisfies MenuItem,
         ]
       : []),
