@@ -6513,3 +6513,46 @@ textarea.inline-sample {
 .inline-sample::selection {
   background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
+
+/* AA, AV and reset: one joined group of toolbar-height buttons (the sample text itself is typed
+   into a preview). */
+.text-tools {
+  display: flex;
+  flex-shrink: 0;
+  height: var(--control-h);
+}
+.text-tool {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 100%;
+  padding: 0 9px;
+  margin-left: -1px;
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--text-tertiary);
+  background: var(--field-bg);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  transition: color var(--t-quick) ease, background var(--t-quick) ease, border-color var(--t-quick) ease;
+}
+.text-tool:first-child {
+  margin-left: 0;
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.text-tool:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.text-tool:hover {
+  color: var(--text-primary);
+  background: var(--e2);
+}
+.text-tool-on {
+  position: relative;
+  z-index: 1;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--field-bg));
+}

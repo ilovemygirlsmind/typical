@@ -205,5 +205,7 @@
   "drag.ghost_other": "{count} fonts",
   "drag.ghost_one": "{count} font",
   "card.editSample": "Double-click to type your own sample text",
-  "card.sampleText": "Sample text"
+  "card.sampleText": "Sample text",
+  "tour.sample.title": "Your own sample text",
+  "tour.sample.body": "Double-click any preview and type: your text replaces the preview in every card. AA shows it in capitals, AV evens out the spacing, and the arrow brings the default sentence back."
 }

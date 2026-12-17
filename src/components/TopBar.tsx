@@ -19,7 +19,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  Type,
   X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -838,27 +837,11 @@ export function TopBar() {
         )}
       </div>
 
-      <div className="topbar-field topbar-sample" data-tour="sample">
-        <Type size={14} strokeWidth={1.5} className="field-icon" />
-        <input
-          value={sampleText}
-          onChange={(e) => setSampleText(e.target.value)}
-          placeholder={t("top.samplePlaceholder")}
-          aria-label={t("top.sampleAria")}
-          spellCheck={false}
-        />
-        {sampleText !== t("preview.defaultSample") && (
-          <button
-            className="search-clear sample-reset"
-            onClick={() => setSampleText(t("preview.defaultSample"))}
-            aria-label={t("top.resetSample")}
-            title={t("top.resetSample")}
-          >
-            <RotateCcw size={12} strokeWidth={2} />
-          </button>
-        )}
+      {/* The sample text is typed straight into any preview (double-click it); these set how
+          previews show it, and bring the default sentence back once it has been changed. */}
+      <div className="text-tools" data-tour="sample" role="group" aria-label={t("top.sampleAria")}>
         <button
-          className={`case-toggle ${previewUppercase ? "case-toggle-on" : ""}`}
+          className={`text-tool ${previewUppercase ? "text-tool-on" : ""}`}
           aria-label={t("top.uppercase")}
           aria-pressed={previewUppercase}
           title={t("top.uppercase")}
@@ -867,7 +850,7 @@ export function TopBar() {
           AA
         </button>
         <button
-          className={`case-toggle spacing-toggle ${evenSpacing ? "case-toggle-on" : ""}`}
+          className={`text-tool ${evenSpacing ? "text-tool-on" : ""}`}
           aria-label={t("top.evenSpacing")}
           aria-pressed={evenSpacing}
           title={t("top.evenSpacingHint")}
@@ -875,6 +858,16 @@ export function TopBar() {
         >
           AV
         </button>
+        {sampleText !== t("preview.defaultSample") && (
+          <button
+            className="text-tool"
+            onClick={() => setSampleText(t("preview.defaultSample"))}
+            aria-label={t("top.resetSample")}
+            title={t("top.resetSample")}
+          >
+            <RotateCcw size={13} strokeWidth={1.75} />
+          </button>
+        )}
       </div>
 
       {stacked && <span className="topbar-break" aria-hidden="true" />}
