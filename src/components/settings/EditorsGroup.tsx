@@ -106,7 +106,7 @@ export function EditorsGroup() {
   return (
     <Group title={t("settings.editors")}>
       <Row
-        label={t("settings.editors")}
+        label={t("settings.editorsPrograms")}
         sub={t("settings.editorsSub")}
         keywords="fontforge open with program external edit glyph"
         stack
