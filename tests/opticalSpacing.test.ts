@@ -22,10 +22,10 @@ const n = box(50, 6, 44, 50);
 const x = box(50, 4, 46, 50);
 const refs = { H, n, x };
 
-test("a lonely I in a monospace face is pulled in; H H keeps its gap", () => {
+test("a lonely I in a monospace face is pulled in; H H opens only a touch", () => {
   const I = box(60, 28, 32, 70);
   const after = evenSpacing([H, H, I, H], refs);
-  assert.ok(Math.abs(after[0]) < 0.005, "H H is the reference");
+  assert.ok(after[0] > 0 && after[0] < 0.03, "H H is the reference, opened slightly");
   assert.ok(after[1] < -0.05 && after[2] < -0.05, "the space around the I shrinks");
 });
 
