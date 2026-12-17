@@ -863,16 +863,16 @@ export function TopBar() {
         >
           AV
         </button>
-        {/* Always there, so it's easy to find; dimmed while the default text is showing. */}
-        <button
-          className="text-tool"
-          disabled={sampleText === t("preview.defaultSample")}
-          onClick={() => setSampleText(t("preview.defaultSample"))}
-          aria-label={t("top.resetSample")}
-          title={t("top.resetSample")}
-        >
-          <RotateCcw size={13} strokeWidth={1.75} />
-        </button>
+        {sampleText !== t("preview.defaultSample") && (
+          <button
+            className="text-tool"
+            onClick={() => setSampleText(t("preview.defaultSample"))}
+            aria-label={t("top.resetSample")}
+            title={t("top.resetSample")}
+          >
+            <RotateCcw size={13} strokeWidth={1.75} />
+          </button>
+        )}
       </div>
 
       {stacked && <span className="topbar-break" aria-hidden="true" />}

@@ -64,11 +64,7 @@ export function InlineSampleInput({
     else el.setSelectionRange(caret, caret);
   }, []);
 
-  // Emptying the preview and leaving it brings the default sentence back.
-  const done = () => {
-    if (!useFontStore.getState().sampleText.trim()) setSampleText(t("preview.defaultSample"));
-    useInlineEdit.setState({ family: null });
-  };
+  const done = () => useInlineEdit.setState({ family: null });
   const props = {
     ref,
     className: `${className} inline-sample`,
