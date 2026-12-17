@@ -33,7 +33,10 @@ export const BASELINE = Math.round(RASTER_SIZE * 1.3);
 /** White on one row counts up to this share of the x-height. */
 const CAP = 0.6;
 /** Where two letters come closest, they keep at least this share of the typical white. */
-const KEEP = 0.4;
+const KEEP = 0.45;
+/** Opens every pair a little past the font's own n-n or H-H: matched exactly, a whole line
+ *  read a touch tight. */
+const LOOSEN = 1.1;
 /** The furthest a pair may move, as a share of the size. */
 const MAX_IN = 0.4;
 const MAX_OUT = 0.6;
@@ -106,8 +109,9 @@ export function evenSpacing(glyphs: readonly GlyphShape[], refs: SpacingRefs = {
   };
   // The font's own n-n and H-H, as a designer spaces from; the sample's median only stands in
   // when the font has no n or H (a sample's median is pulled loose by the very gaps being fixed).
-  const capTarget = refWhite(refs.H, true) ?? median(true);
-  const smallTarget = refWhite(refs.n, false) ?? median(false);
+  const loosen = (w: number | null) => (w === null ? null : w * LOOSEN);
+  const capTarget = loosen(refWhite(refs.H, true) ?? median(true));
+  const smallTarget = loosen(refWhite(refs.n, false) ?? median(false));
 
   for (const p of pairs) {
     const target = (p.tall ? capTarget : smallTarget) ?? capTarget ?? smallTarget;
