@@ -6551,9 +6551,13 @@ textarea.inline-sample {
 .text-tool:last-child {
   border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
-.text-tool:hover {
+.text-tool:hover:not(:disabled) {
   color: var(--text-primary);
   background: var(--e2);
+}
+.text-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .text-tool-on {
   position: relative;
