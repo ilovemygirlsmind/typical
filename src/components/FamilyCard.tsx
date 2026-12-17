@@ -1,10 +1,11 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ChevronRight, Lock, Star } from "lucide-react";
+import { AlertTriangle, ChevronRight, Star } from "lucide-react";
 import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, springSoft, staggerDelay } from "../design/springs";
 import { CloudMark, useCloudMatcher } from "./CloudMark";
+import { AdobeMark, ManagedLock } from "./AdobeMark";
 import { useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
@@ -253,6 +254,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
         <FormatBadge formats={family.formats} isVariable={family.isVariable} />
         <span className="card-name">{family.name}</span>
         <CloudMark paths={facePaths} />
+        <AdobeMark faces={family.faces} onlyPartial />
         {canExpand && (
           <motion.button
             className="card-expand"
@@ -383,10 +385,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
             {t("style.webOnly")}
           </span>
         ) : (
-          <span className="card-os-lock" title={t("card.osManaged")} aria-label={t("card.osManaged")}>
-            <Lock size={11} strokeWidth={1.75} />
-            {t("card.osManagedShort")}
-          </span>
+          <ManagedLock faces={family.faces} />
         )}
       </header>
 

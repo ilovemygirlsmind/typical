@@ -6,6 +6,8 @@
 // Each file holds the whole library as last-writer-wins entries, with
 // tombstones, so removing a tag on one machine removes it everywhere.
 
+import { cleanAdobeList, sameAdobeList, type AdobeDeviceList, type AdobeFamily } from "../adobeFonts.ts";
+
 export interface RepoSpec {
   url: string;
   pin: string | null;
@@ -37,6 +39,10 @@ export interface DeviceDoc {
   name: string;
   updatedAt: string;
   entries: Record<string, Entry>;
+  /** The Adobe Fonts families switched on on this device: names and links, never files. Unlike
+   *  `entries` this is the device's own and isn't merged: which Adobe fonts a computer has
+   *  depends on the Adobe account signed in there. Absent when the device doesn't share one. */
+  adobe?: AdobeFamily[];
 }
 
 export type Flat = Record<string, string>;
@@ -203,6 +209,7 @@ export function parseDoc(text: string): DeviceDoc | null {
       name: typeof d.name === "string" ? d.name : d.device,
       updatedAt: typeof d.updatedAt === "string" ? d.updatedAt : "",
       entries: d.entries,
+      ...(Array.isArray(d.adobe) ? { adobe: cleanAdobeList(d.adobe) } : {}),
     };
   } catch {
     return null;
@@ -219,6 +226,9 @@ export interface SyncInput {
   /** Every device file found in the shared folder, this device's own included. */
   docs: DeviceDoc[];
   now: number;
+  /** This device's Adobe Fonts families, to tell the others. null: it shares none (the feature
+   *  is off); left out: not known right now, so whatever its file already says stands. */
+  adobe?: AdobeFamily[] | null;
 }
 
 export interface SyncOutput {
@@ -233,6 +243,8 @@ export interface SyncOutput {
   pushed: number;
   /** Changes that arrived from other devices. */
   pulled: number;
+  /** The Adobe Fonts families each other device says it has. */
+  adobeLists: AdobeDeviceList[];
 }
 
 export function syncStep(input: SyncInput): SyncOutput {
@@ -285,7 +297,11 @@ export function syncStep(input: SyncInput): SyncOutput {
   }
 
   const own = input.docs.find((d) => d.device === input.device);
-  const write = !own || !sameEntries(own.entries, merged);
+  const adobe = input.adobe === undefined ? own?.adobe : (input.adobe ?? undefined);
+  const write = !own || !sameEntries(own.entries, merged) || !sameAdobeList(own.adobe, adobe);
+  const adobeLists = input.docs
+    .filter((d) => d.device !== input.device && d.adobe && d.adobe.length > 0)
+    .map((d) => ({ device: d.device, name: d.name, families: d.adobe as AdobeFamily[] }));
   return {
     curation: inflate(merged),
     base,
@@ -296,10 +312,12 @@ export function syncStep(input: SyncInput): SyncOutput {
       name: input.name,
       updatedAt: new Date(input.now).toISOString(),
       entries: merged,
+      ...(adobe ? { adobe } : {}),
     },
     write,
     pushed,
     pulled,
+    adobeLists,
   };
 }
 

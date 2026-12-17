@@ -43,7 +43,7 @@ const FORMAT_FILTERS = ["otf", "ttf", "woff", "woff2"] as const;
 
 const FEATURE_FILTERS = ["swsh", "salt", "dlig", "smcp", "onum", "frac"] as const;
 const MAKERS_SHOWN = 10;
-const SOURCE_FILTERS = ["all", "system", "user", "cloud", "repo", "local"] as const;
+const SOURCE_FILTERS = ["all", "system", "user", "adobe", "cloud", "repo", "local"] as const;
 /** Only offered while cloud sync is on: without it nothing is synced. */
 const SYNC_FILTERS: readonly string[] = ["cloud", "repo", "local"];
 
@@ -254,6 +254,7 @@ function FilterMenu() {
   const sourceFilter = useFontStore((s) => s.sourceFilter);
   const setSourceFilter = useFontStore((s) => s.setSourceFilter);
   const syncOn = useCloudStore((s) => Boolean(s.info?.enabled));
+  const adobeOn = useFontStore((s) => s.settings.adobeFontsEnabled);
   const makerFilter = useFontStore((s) => s.makerFilter);
   const toggleMakerFilter = useFontStore((s) => s.toggleMakerFilter);
   const fonts = useFontStore((s) => s.fonts);
@@ -307,7 +308,9 @@ function FilterMenu() {
     {
       id: "show",
       heading: t("filter.show"),
-      options: (syncOn ? SOURCE_FILTERS : SOURCE_FILTERS.filter((src) => !SYNC_FILTERS.includes(src))).map((src) => ({
+      options: SOURCE_FILTERS.filter(
+        (src) => (syncOn || !SYNC_FILTERS.includes(src)) && (adobeOn || src !== "adobe"),
+      ).map((src) => ({
         id: `src-${src}`,
         label: t(`source.${src}`),
         mark:
@@ -317,6 +320,8 @@ function FilterMenu() {
             <span className="cloud-mark" aria-hidden="true"><GitBranch size={12} strokeWidth={2} /></span>
           ) : src === "system" ? (
             <span className="card-os-lock" aria-hidden="true"><Lock size={11} strokeWidth={1.75} />{t("card.osManagedShort")}</span>
+          ) : src === "adobe" ? (
+            <span className="adobe-mark" aria-hidden="true">{t("adobe.short")}</span>
           ) : undefined,
         on: sourceFilter === src,
         toggle: () => setSourceFilter(src),

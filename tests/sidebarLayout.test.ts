@@ -19,6 +19,7 @@ test("a saved order keeps its sequence and gains any rows it doesn't know yet", 
     "activated",
     "activatedSession",
     "deactivated",
+    "adobe",
   ]);
 });
 

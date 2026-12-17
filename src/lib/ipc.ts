@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { AdobeInfo } from "./adobeFonts";
 
 export type FontFormat = "otf" | "ttf" | "woff" | "woff2" | "unknown";
 export type FontSource = "system" | "user" | "managed";
@@ -39,6 +40,15 @@ export interface FontFace {
   installable: boolean;
   deactivatable: boolean;
   active: boolean;
+  /** Set for a font Creative Cloud keeps (Adobe Fonts); read in place, never copied. */
+  adobe?: AdobeInfo | null;
+}
+
+export interface AdobeFontsStatus {
+  /** Creative Cloud's font list was found on this computer. */
+  found: boolean;
+  fonts: number;
+  families: number;
 }
 
 export interface TrashEntry {
@@ -107,6 +117,8 @@ export interface AppSettings {
   affinityDeactivateOnQuit: boolean;
   onlineFontsEnabled: boolean;
   keepStaticStyles: boolean;
+  /** Show the fonts Creative Cloud keeps (Adobe Fonts) in the library. */
+  adobeFontsEnabled: boolean;
 }
 
 export interface OnlineFamily {
@@ -271,6 +283,7 @@ export const ipc = {
   setCover: (family: string, source: string) => invoke<string>("set_cover", { family, source }),
   removeCover: (family: string) => invoke<void>("remove_cover", { family }),
   scanFonts: () => invoke<FontFace[]>("scan_fonts"),
+  adobeFontsStatus: () => invoke<AdobeFontsStatus>("adobe_fonts_status"),
   setFontActive: (path: string, active: boolean) =>
     invoke<void>("set_font_active", { path, active }),
   setFontsActive: (paths: string[], active: boolean) =>

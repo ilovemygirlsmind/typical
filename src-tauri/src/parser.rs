@@ -208,6 +208,7 @@ fn parse_face(
         installable: installable(format),
         deactivatable: crate::activation::can_deactivate(source) && installable(format),
         active: true,
+        adobe: None,
     })
 }
 
@@ -281,6 +282,7 @@ pub fn parse_font_file(path: &Path, source: FontSource) -> Vec<FontFace> {
             installable: installable(format),
             deactivatable: crate::activation::can_deactivate(source) && installable(format),
             active: true,
+            adobe: None,
         }];
     };
 

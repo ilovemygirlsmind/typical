@@ -13,6 +13,7 @@ import { planChanges } from "../lib/sync/plan";
 import { parseRepoList } from "../lib/repoList";
 import { inFolder } from "../lib/folders";
 import { cloudFontsDir } from "../lib/cloud";
+import { adobeFamilies, type AdobeDeviceList } from "../lib/adobeFonts";
 import { toast } from "../design/primitives/Toast";
 import { t } from "../lib/i18n";
 import { useFontStore } from "./fontStore";
@@ -31,6 +32,9 @@ interface CloudStore {
   error: string | null;
   lastSyncedAt: number | null;
   devices: SyncDevice[];
+  /** The Adobe Fonts families each other computer says it has (empty while the Adobe setting
+   *  is off here). */
+  adobeLists: AdobeDeviceList[];
   repos: Repo[];
   /** ids of repos with work in flight */
   busy: string[];
@@ -72,6 +76,26 @@ let debounce: ReturnType<typeof setTimeout> | undefined;
 let catalogTimer: ReturnType<typeof setTimeout> | undefined;
 
 const specOf = (r: Repo): RepoSpec => ({ url: r.url, pin: r.pin, track: r.track, build: r.build });
+
+/** What this computer tells the others about its Adobe Fonts: the family names while the
+ *  setting is on, null (share nothing) while it is off, and undefined while the library is
+ *  still being read, so a half-read library never empties the list the others see. */
+function localAdobe() {
+  const s = useFontStore.getState();
+  if (!s.settings.adobeFontsEnabled) return null;
+  if (s.phase !== "ready") return undefined;
+  return adobeFamilies(s.fonts);
+}
+
+let adobeSig = "";
+/** True when the Adobe families (or the setting) changed since the last look. */
+function adobeChanged(): boolean {
+  const list = localAdobe();
+  const sig = list === undefined ? adobeSig : list === null ? "off" : list.map((f) => `${f.name}\t${f.styles}`).join("\n");
+  if (sig === adobeSig) return false;
+  adobeSig = sig;
+  return true;
+}
 
 function localCuration(base: Flat | null): Curation {
   const s = useFontStore.getState();
@@ -190,6 +214,7 @@ async function runSync(): Promise<void> {
       base = null;
     }
     const local = localCuration(base);
+    const adobe = localAdobe();
     const out = syncStep({
       device: cloud.info.deviceId,
       name: cloud.info.deviceName,
@@ -197,6 +222,7 @@ async function runSync(): Promise<void> {
       base,
       docs,
       now: Date.now(),
+      ...(adobe === undefined ? {} : { adobe }),
     });
     if (!sameCuration(out.curation, local)) await applyMerged(local, out.curation);
     lastStamp = await ipc.syncCommit(out.write ? JSON.stringify(out.doc) : null, JSON.stringify(out.base));
@@ -204,7 +230,13 @@ async function runSync(): Promise<void> {
     const devices = docs
       .filter((d) => d.device !== cloud.info!.deviceId)
       .map((d) => ({ id: d.device, name: d.name, updatedAt: d.updatedAt }));
-    useCloudStore.setState({ status: "idle", error: null, lastSyncedAt: Date.now(), devices });
+    useCloudStore.setState({
+      status: "idle",
+      error: null,
+      lastSyncedAt: Date.now(),
+      devices,
+      adobeLists: useFontStore.getState().settings.adobeFontsEnabled ? out.adobeLists : [],
+    });
   } catch (e) {
     useCloudStore.setState({ status: "error", error: String(e) });
   } finally {
@@ -271,6 +303,7 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
   error: null,
   lastSyncedAt: null,
   devices: [],
+  adobeLists: [],
   repos: [],
   busy: [],
   adding: false,
@@ -312,6 +345,11 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
         scheduleSync();
       }
       if (s.fonts !== prev.fonts) scheduleCatalog();
+      if ((s.fonts !== prev.fonts || s.settings !== prev.settings || s.phase !== prev.phase) && adobeChanged()) {
+        // Turning the setting off also forgets what the other computers listed.
+        if (!s.settings.adobeFontsEnabled) set({ adobeLists: [] });
+        scheduleSync();
+      }
     });
 
     // Other devices' changes arrive as files; poll for them cheaply.

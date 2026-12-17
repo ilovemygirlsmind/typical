@@ -17,6 +17,7 @@ import { TopBar } from "./components/TopBar";
 import { TrashView } from "./components/TrashView";
 import { OnlineView } from "./components/OnlineView";
 import { ReposView } from "./components/ReposView";
+import { AdobeView } from "./components/AdobeView";
 import { useCloudStore } from "./state/cloudStore";
 import { checkForUpdate } from "./lib/updater";
 import { TagColorPicker } from "./components/TagColorPicker";
@@ -106,6 +107,10 @@ function EmptyLibrary({ searching, nav }: { searching: boolean; nav: Nav }) {
     icon = <Monitor size={26} strokeWidth={1.5} />;
     title = t("empty.system.title");
     hint = t("empty.system.body");
+  } else if (nav.kind === "adobe") {
+    icon = <Type size={26} strokeWidth={1.5} />;
+    title = t("adobe.emptyTitle");
+    hint = t("adobe.emptyBody");
   }
   return (
     <motion.div
@@ -165,9 +170,10 @@ function MainContent() {
   if (nav.kind === "about") return <AboutView />;
   if (nav.kind === "online") return <OnlineView />;
   if (nav.kind === "repos") return <ReposView />;
-  if (phase === "scanning") return <ScanSkeleton />;
-  if (families.length === 0)
-    return (
+  const view =
+    phase === "scanning" ? (
+      <ScanSkeleton />
+    ) : families.length === 0 ? (
       <EmptyLibrary
         nav={nav}
         searching={
@@ -183,14 +189,17 @@ function MainContent() {
           toggleableOnly
         }
       />
+    ) : viewMode === "waterfall" ? (
+      <WaterfallView families={families} />
+    ) : viewMode === "cards" ? (
+      <CardView families={families} />
+    ) : viewMode === "grid" ? (
+      <FontGrid families={families} />
+    ) : (
+      <FontList families={families} />
     );
-  if (viewMode === "waterfall") return <WaterfallView families={families} />;
-  if (viewMode === "cards") return <CardView families={families} />;
-  return viewMode === "grid" ? (
-    <FontGrid families={families} />
-  ) : (
-    <FontList families={families} />
-  );
+  // The Adobe Fonts screen is this same view with the other computers' list beside it.
+  return nav.kind === "adobe" ? <AdobeView>{view}</AdobeView> : view;
 }
 
 function targets(st: { selection: string[]; selectedFamily: string | null }): string[] {

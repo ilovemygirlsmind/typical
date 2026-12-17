@@ -19,7 +19,8 @@ import { toast } from "../design/primitives/Toast";
 import { FormatBadge } from "./FamilyCard";
 import { InkLine } from "./InkLine";
 import { useInkPadding } from "../lib/inkFit";
-import { exportFace, exportFamily, openInStudio } from "../lib/menus";
+import { exportFace, exportFamily, openAdobePage, openInStudio } from "../lib/menus";
+import { adobePage, familyAdobe, ownFaces } from "../lib/adobeFonts";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { classifyLicense } from "../lib/license";
 import { playStar, playTag } from "../lib/sound";
@@ -83,7 +84,7 @@ function StyleRow({
       <span className="style-fmt" title={group.webOnly ? t("style.webOnlyHint") : undefined}>
         {group.formats.map((f) => f.toUpperCase()).join(" · ")}
       </span>
-      <motion.span
+      {!face.adobe && <motion.span
         role="button"
         tabIndex={0}
         className="style-export"
@@ -101,7 +102,7 @@ function StyleRow({
         whileTap={{ scale: 0.9 }}
       >
         <Download size={13} strokeWidth={1.5} />
-      </motion.span>
+      </motion.span>}
       {group.deactivatable ? (
         <PillToggle
           on={group.active}
@@ -845,6 +846,8 @@ export function DetailPanel() {
           .join(", ")
       : undefined;
   const canUninstall = family?.faces.some((f) => f.source !== "system") ?? false;
+  const adobe = family ? familyAdobe(family.faces) : null;
+  const hasOwnFiles = family ? ownFaces(family.faces).length > 0 : false;
 
   return (
     <AnimatePresence>
@@ -887,14 +890,16 @@ export function DetailPanel() {
               >
                 {family.name}
               </button>
-              <button
-                className="studio-btn"
-                aria-label={t("menu.openInStudio")}
-                title={t("menu.openInStudio")}
-                onClick={() => void openInStudio(family)}
-              >
-                <PencilRuler size={15} strokeWidth={1.5} />
-              </button>
+              {hasOwnFiles && (
+                <button
+                  className="studio-btn"
+                  aria-label={t("menu.openInStudio")}
+                  title={t("menu.openInStudio")}
+                  onClick={() => void openInStudio(family)}
+                >
+                  <PencilRuler size={15} strokeWidth={1.5} />
+                </button>
+              )}
               <motion.button
                 className={`star-btn ${favorite ? "star-on" : ""}`}
                 aria-label={t(favorite ? "detail.unfavorite" : "detail.favorite")}
@@ -963,7 +968,17 @@ export function DetailPanel() {
                     : t(family.active ? "detail.active" : "detail.inactive")}
                 </div>
                 <div className="activate-sub">
-                  {t(family.deactivatable ? "detail.visibleElsewhere" : family.webOnly ? "style.webOnlyHint" : "detail.systemFont")}
+                  {t(
+                    family.deactivatable
+                      ? "detail.visibleElsewhere"
+                      : family.webOnly
+                        ? "style.webOnlyHint"
+                        : adobe && !adobe.partial
+                          ? adobe.allApps
+                            ? "adobe.managedAllApps"
+                            : "adobe.managedAdobeApps"
+                          : "detail.systemFont",
+                  )}
                 </div>
               </div>
               <PillToggle
@@ -1086,19 +1101,38 @@ export function DetailPanel() {
                     </dd>
                   </>
                 )}
-                <dt>{t("detail.location")}</dt>
-                <dd className="detail-path">
-                  <button
-                    className="path-link detail-mono"
-                    onClick={() =>
-                      revealItemInDir(lead.path).catch(() => toast.error(t("toast.couldntOpenFileManager")))
-                    }
-                    title={lead.path}
-                  >
-                    <FolderOpen size={11} strokeWidth={1.5} />
-                    <span>{lead.path}</span>
-                  </button>
-                </dd>
+                {!lead.adobe && (
+                  <>
+                    <dt>{t("detail.location")}</dt>
+                    <dd className="detail-path">
+                      <button
+                        className="path-link detail-mono"
+                        onClick={() =>
+                          revealItemInDir(lead.path).catch(() => toast.error(t("toast.couldntOpenFileManager")))
+                        }
+                        title={lead.path}
+                      >
+                        <FolderOpen size={11} strokeWidth={1.5} />
+                        <span>{lead.path}</span>
+                      </button>
+                    </dd>
+                  </>
+                )}
+                {adobe && (
+                  <>
+                    <dt>{t("adobe.name")}</dt>
+                    <dd className="detail-path">
+                      <button
+                        className="path-link detail-mono"
+                        onClick={() => void openAdobePage(family.name, adobe.url)}
+                        title={t("adobe.openPage")}
+                      >
+                        <ExternalLink size={11} strokeWidth={1.5} />
+                        <span>{adobePage(family.name, adobe.url).replace(/^https:\/\//, "")}</span>
+                      </button>
+                    </dd>
+                  </>
+                )}
                 {sourceRepo && (
                   <>
                     <dt>{t("detail.fromRepo")}</dt>
@@ -1138,13 +1172,15 @@ export function DetailPanel() {
             >
               <div className="detail-heading detail-heading-row">
                 <span>{t("detail.styles")}</span>
-                <button
-                  className="detail-heading-action"
-                  onClick={() => void exportFamily(family)}
-                >
-                  <Download size={12} strokeWidth={1.5} />
-                  {t("detail.exportAll")}
-                </button>
+                {hasOwnFiles && (
+                  <button
+                    className="detail-heading-action"
+                    onClick={() => void exportFamily(family)}
+                  >
+                    <Download size={12} strokeWidth={1.5} />
+                    {t("detail.exportAll")}
+                  </button>
+                )}
               </div>
               <div className="style-list">
                 {styleGroups(family.faces).map((group) => (

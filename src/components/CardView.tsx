@@ -1,7 +1,8 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { motion } from "motion/react";
-import { ImagePlus, Lock, Star } from "lucide-react";
+import { ImagePlus, Star } from "lucide-react";
+import { ManagedLock } from "./AdobeMark";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, staggerDelay } from "../design/springs";
@@ -157,10 +158,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
             {t("style.webOnly")}
           </span>
         ) : (
-          <span className="card-os-lock" title={t("card.osManaged")} aria-label={t("card.osManaged")}>
-            <Lock size={11} strokeWidth={1.75} />
-            {t("card.osManagedShort")}
-          </span>
+          <ManagedLock faces={family.faces} />
         )}
       </footer>
     </article>

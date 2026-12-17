@@ -72,6 +72,20 @@ pub struct FontFace {
     pub installable: bool,
     pub deactivatable: bool,
     pub active: bool,
+    /// Set for a font Creative Cloud keeps (Adobe Fonts). Such a font is read where it sits and
+    /// never copied, moved or exported.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adobe: Option<AdobeFace>,
+}
+
+/// What Creative Cloud says about one of its fonts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdobeFace {
+    /// The family's page on fonts.adobe.com.
+    pub url: String,
+    /// Installed for every app; otherwise only Adobe's apps can use it.
+    pub all_apps: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

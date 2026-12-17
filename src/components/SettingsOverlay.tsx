@@ -25,7 +25,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { gsap } from "gsap";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSoft } from "../design/springs";
-import { ipc } from "../lib/ipc";
+import { ipc, type AdobeFontsStatus } from "../lib/ipc";
 import { toast } from "../design/primitives/Toast";
 import { useFontStore, type SettingsPage } from "../state/fontStore";
 import { useFocusTrap } from "../lib/useFocusTrap";
@@ -307,6 +307,63 @@ function LibraryPage() {
   );
 }
 
+/** The switch for showing Adobe Fonts, and what was found on this computer when it is on. */
+function AdobeFontsGroup() {
+  const t = useT();
+  const openState = useFontStore((s) => s.settingsOpen);
+  const settings = useFontStore((s) => s.settings);
+  const updateSettings = useFontStore((s) => s.updateSettings);
+  const fonts = useFontStore((s) => s.fonts);
+  const on = settings.adobeFontsEnabled;
+  const [status, setStatus] = useState<AdobeFontsStatus | null>(null);
+
+  // Looked up again whenever the library is re-read, so the line follows Creative Cloud.
+  useEffect(() => {
+    if (!openState || !on) return;
+    let stale = false;
+    void ipc
+      .adobeFontsStatus()
+      .then((s) => !stale && setStatus(s))
+      .catch(() => !stale && setStatus({ found: false, fonts: 0, families: 0 }));
+    return () => {
+      stale = true;
+    };
+  }, [openState, on, fonts]);
+
+  const detail = !status
+    ? t("adobe.statusChecking")
+    : !status.found || status.fonts === 0
+      ? t("adobe.statusNone")
+      : t("adobe.statusFound", {
+          count: status.families,
+          fonts: t("adobe.fontsCount", { count: status.fonts }),
+        });
+
+  return (
+    <Group title={t("adobe.name")}>
+      <Row label={t("adobe.enable")} sub={t("adobe.enableSub")} keywords="adobe fonts creative cloud typekit">
+        <PillToggle
+          on={on}
+          onChange={(next) => {
+            setStatus(null);
+            void updateSettings({ ...settings, adobeFontsEnabled: next });
+          }}
+          label={t("adobe.enable")}
+        />
+      </Row>
+      {on && (
+        <Row label={t("adobe.status")} sub={detail} keywords="adobe creative cloud">
+          <span
+            className={`affinity-dot ${status ? (status.found && status.fonts > 0 ? "affinity-dot-on" : "affinity-dot-off") : ""}`}
+            aria-hidden
+          />
+        </Row>
+      )}
+      <p className="set-note">{t("adobe.help")}</p>
+    </Group>
+  );
+}
+
 function ConnectionsPage() {
   const t = useT();
   const openState = useFontStore((s) => s.settingsOpen);
@@ -362,6 +419,8 @@ function ConnectionsPage() {
       </Group>
 
       <EditorsGroup />
+
+      {!IS_LINUX && <AdobeFontsGroup />}
 
       {!IS_LINUX && (
         <Group title={t("settings.affinity")}>

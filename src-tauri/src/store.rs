@@ -44,6 +44,9 @@ pub struct AppState {
 
     pub online_fonts_enabled: bool,
 
+    /// Show the fonts Creative Cloud keeps (Adobe Fonts) in the library. Off until asked for.
+    pub adobe_fonts_enabled: bool,
+
     pub covers: HashMap<String, String>,
 
     pub editors: Option<Vec<crate::editors::Editor>>,

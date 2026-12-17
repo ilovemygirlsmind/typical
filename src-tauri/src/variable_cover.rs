@@ -211,6 +211,7 @@ mod tests {
             installable: true,
             deactivatable: true,
             active: false,
+            adobe: None,
         }
     }
 

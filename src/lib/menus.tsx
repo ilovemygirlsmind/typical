@@ -7,6 +7,7 @@ import {
   Copy,
   Plus,
   Download,
+  ExternalLink,
   FilePen,
   FileText,
   FolderOpen,
@@ -28,17 +29,24 @@ import { allTags, familiesFor, useFontStore, type Family } from "../state/fontSt
 import { ipc, type FontFace } from "./ipc";
 import { exportSpecimen } from "./specimen";
 import { STUDIO_URL, studioPaths } from "./studio";
+import { adobePage, familyAdobe, ownFaces } from "./adobeFonts";
 import { t } from "./i18n";
 import { cloudFontsDir, makeCloudMatcher } from "./cloud";
 import { useCloudStore } from "../state/cloudStore";
 
+/** Says why nothing happened when every font asked for belongs to Adobe Fonts. */
+function adobeStays() {
+  toast.info(t("adobe.staysTitle"), t("adobe.staysBody"));
+}
+
 export async function exportFamily(family: Family) {
+  if (ownFaces(family.faces).length === 0) return adobeStays();
   const dir = await open({
     directory: true,
     title: t("menu.exportFamilyTitle", { name: family.name }),
   });
   if (!dir) return;
-  const paths = [...new Set(family.faces.map((f) => f.path))];
+  const paths = [...new Set(ownFaces(family.faces).map((f) => f.path))];
   try {
     const n = await ipc.exportFonts(paths, dir);
     toast.success(
@@ -72,12 +80,13 @@ function copyText(text: string, what: string) {
 }
 
 async function exportFamilies(families: Family[]) {
+  if (families.every((f) => ownFaces(f.faces).length === 0)) return adobeStays();
   const dir = await open({
     directory: true,
     title: t("menu.exportFamiliesTitle", { count: families.length }),
   });
   if (!dir) return;
-  const paths = [...new Set(families.flatMap((f) => f.faces.map((x) => x.path)))];
+  const paths = [...new Set(families.flatMap((f) => ownFaces(f.faces).map((x) => x.path)))];
   try {
     const n = await ipc.exportFonts(paths, dir);
     toast.success(
@@ -92,13 +101,16 @@ async function exportFamilies(families: Family[]) {
 export async function exportCollection(name: string) {
   const s = useFontStore.getState();
   const map = familiesFor(s.fonts, s.tags);
-  const families = (s.collections[name] ?? [])
+  const members = (s.collections[name] ?? [])
     .map((n) => map.get(n))
     .filter((f): f is Family => Boolean(f));
-  if (families.length === 0) {
+  if (members.length === 0) {
     toast.error(t("toast.collectionEmpty", { name }));
     return;
   }
+  // Fonts Adobe Fonts keeps are left out: their files stay with Creative Cloud.
+  const families = members.filter((f) => ownFaces(f.faces).length > 0);
+  if (families.length === 0) return adobeStays();
   const dir = await open({
     directory: true,
     title: t("menu.exportCollectionTitle", { name }),
@@ -106,7 +118,7 @@ export async function exportCollection(name: string) {
   if (!dir) return;
   const groups = families.map((f) => ({
     name: f.name,
-    files: [...new Map(f.faces.map((x) => [x.path, x.previewPath])).entries()].map(
+    files: [...new Map(ownFaces(f.faces).map((x) => [x.path, x.previewPath])).entries()].map(
       ([path, readFrom]) => ({ path, readFrom }),
     ),
   }));
@@ -174,7 +186,7 @@ function cloudMatch() {
 function filesToCopy(families: Family[], match: (p: string) => string | null): [string, string[]][] {
   return families
     .map((fam): [string, string[]] => {
-      const faces = fam.faces.filter((f) => !f.path.startsWith("http"));
+      const faces = ownFaces(fam.faces).filter((f) => !f.path.startsWith("http"));
       const inCloud = new Set(faces.filter((f) => match(f.path) === "cloud").map(styleKey));
       const pick = new Map<string, FontFace>();
       for (const f of faces) {
@@ -303,6 +315,7 @@ export function buildSelectionMenu(names: string[]): MenuItem[] {
     {
       label: t("menu.exportFamiliesCount", { count: n }),
       icon: <Download size={14} strokeWidth={1.5} />,
+      disabled: families.every((f) => ownFaces(f.faces).length === 0),
       action: () => void exportFamilies(families),
     },
     {
@@ -319,6 +332,16 @@ export function buildSelectionMenu(names: string[]): MenuItem[] {
   ];
 }
 
+/** Opens a family's page on Adobe Fonts (or a search for it there) in the browser. */
+export async function openAdobePage(name: string, url: string | null | undefined) {
+  const page = adobePage(name, url);
+  try {
+    await openUrl(page);
+  } catch {
+    toast.error(t("toast.couldntOpenLink"), page);
+  }
+}
+
 export async function openInStudio(family: Family) {
   const installed = await ipc.studioAvailable().catch(() => false);
   useFontStore.setState({ studioAvailable: installed });
@@ -332,7 +355,7 @@ export async function openInStudio(family: Family) {
     return;
   }
   try {
-    await ipc.openInStudio(studioPaths(family.faces));
+    await ipc.openInStudio(studioPaths(ownFaces(family.faces)));
   } catch (e) {
     toast.error(t("toast.couldntOpenInStudio"), String(e));
   }
@@ -343,7 +366,10 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
   if (s.selection.length > 1 && s.selection.includes(family.name)) {
     return buildSelectionMenu(s.selection);
   }
-  const lead = family.faces[0];
+  const own = ownFaces(family.faces);
+  // The first of the person's own files; an Adobe font's file isn't shown or handed out.
+  const lead = own[0] ?? null;
+  const adobe = familyAdobe(family.faces);
   const collectionNames = Object.keys(s.collections).sort((a, b) =>
     a.localeCompare(b),
   );
@@ -351,6 +377,15 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
 
   const favorite = s.favorites.includes(family.name);
   const items: MenuItem[] = [
+    ...(adobe
+      ? [
+          {
+            label: t("adobe.openPage"),
+            icon: <ExternalLink size={14} strokeWidth={1.5} />,
+            action: () => void openAdobePage(family.name, adobe.url),
+          } satisfies MenuItem,
+        ]
+      : []),
     {
       label: t(family.active ? "menu.deactivate" : "menu.activate"),
       icon: <Power size={14} strokeWidth={1.5} />,
@@ -371,18 +406,23 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
       icon: <Star size={14} strokeWidth={1.5} />,
       action: () => void s.toggleFavorite(family.name),
     },
-    {
-      label: t("menu.openInStudio"),
-      icon: <PencilRuler size={14} strokeWidth={1.5} />,
-      action: () => void openInStudio(family),
-    },
-    ...s.editors.map(
-      (editor): MenuItem => ({
-        label: t("menu.editWith", { name: editor.name }),
-        icon: <FilePen size={14} strokeWidth={1.5} />,
-        action: () => void useFontStore.getState().openInEditor(editor, family),
-      }),
-    ),
+    // Opening a font in an editor needs one of your own files.
+    ...(lead
+      ? [
+          {
+            label: t("menu.openInStudio"),
+            icon: <PencilRuler size={14} strokeWidth={1.5} />,
+            action: () => void openInStudio(family),
+          } satisfies MenuItem,
+          ...s.editors.map(
+            (editor): MenuItem => ({
+              label: t("menu.editWith", { name: editor.name }),
+              icon: <FilePen size={14} strokeWidth={1.5} />,
+              action: () => void useFontStore.getState().openInEditor(editor, family),
+            }),
+          ),
+        ]
+      : []),
     ...(s.adobeAvailable
       ? [
           { kind: "separator" } satisfies MenuItem,
@@ -452,6 +492,7 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
     {
       label: t("menu.exportFamily"),
       icon: <Download size={14} strokeWidth={1.5} />,
+      disabled: !lead,
       action: () => void exportFamily(family),
     },
     {
@@ -476,19 +517,24 @@ export function buildFamilyMenu(family: Family): MenuItem[] {
       icon: <Copy size={14} strokeWidth={1.5} />,
       action: () => copyText(family.name, t("copy.familyName")),
     },
-    {
-      label: t("menu.copyFilePath"),
-      icon: <Copy size={14} strokeWidth={1.5} />,
-      action: () => copyText(lead.path, t("copy.filePath")),
-    },
-    {
-      label: t("menu.showInFileManager"),
-      icon: <FolderOpen size={14} strokeWidth={1.5} />,
-      action: () =>
-        revealItemInDir(lead.path).catch((e) =>
-          toast.error(t("toast.couldntOpenFileManager"), String(e)),
-        ),
-    },    ...cloudItems([family], t("cloud.copy"), t("cloud.remove")),
+    ...(lead
+      ? [
+          {
+            label: t("menu.copyFilePath"),
+            icon: <Copy size={14} strokeWidth={1.5} />,
+            action: () => copyText(lead.path, t("copy.filePath")),
+          } satisfies MenuItem,
+          {
+            label: t("menu.showInFileManager"),
+            icon: <FolderOpen size={14} strokeWidth={1.5} />,
+            action: () =>
+              revealItemInDir(lead.path).catch((e) =>
+                toast.error(t("toast.couldntOpenFileManager"), String(e)),
+              ),
+          } satisfies MenuItem,
+        ]
+      : []),
+    ...cloudItems([family], t("cloud.copy"), t("cloud.remove")),
   ];
 
   if (canUninstall) {

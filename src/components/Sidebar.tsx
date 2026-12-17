@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { ChevronDown, Clock, Cloud, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, GitBranch, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, PenTool, Power, PowerOff, Star, Tag, Trash2 } from "lucide-react";
+import { ChevronDown, Clock, Cloud, Download, EyeOff, FileText, Folder, FolderOpen, FolderPlus, FolderTree, GitBranch, Globe, Pencil, History, Info, Keyboard, Library, Monitor, PanelLeft, Plus, PenTool, Power, PowerOff, Star, Tag, Trash2, Type } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spring, springSoft, staggerDelay } from "../design/springs";
@@ -15,6 +15,7 @@ import { toast } from "../design/primitives/Toast";
 import { t as translate, useT, type TKey } from "../lib/i18n";
 import { tagColor } from "../lib/tagColors";
 import { makerKey } from "../lib/makers";
+import { isAdobe, osOnly } from "../lib/adobeFonts";
 import { useCardDrag } from "../lib/cardDrag";
 import { useMakerOf } from "./useMakers";
 
@@ -183,6 +184,7 @@ export const SIDEBAR_LABELS: Record<string, TKey> = {
   activatedSession: "side.activatedUntilClose",
   deactivated: "side.deactivated",
   system: "side.system",
+  adobe: "adobe.name",
   collections: "side.collections",
   tags: "side.tags",
   makers: "side.makers",
@@ -201,6 +203,7 @@ export const SIDEBAR_ICONS: Record<string, ReactNode> = {
   activatedSession: <Clock size={15} strokeWidth={1.5} />,
   deactivated: <PowerOff size={15} strokeWidth={1.5} />,
   system: <Monitor size={15} strokeWidth={1.5} />,
+  adobe: <Type size={15} strokeWidth={1.5} />,
   collections: <FolderOpen size={15} strokeWidth={1.5} />,
   tags: <Tag size={15} strokeWidth={1.5} />,
   makers: <PenTool size={15} strokeWidth={1.5} />,
@@ -328,9 +331,9 @@ export function Sidebar() {
     sessionActivated.includes(f.name),
   ).length;
   const deactivatedCount = allFamilies.filter((f) => !f.active && !f.webOnly).length;
-  const systemCount = allFamilies.filter(
-    (f) => f.faces.length > 0 && f.faces.every((face) => face.source === "system"),
-  ).length;
+  const systemCount = allFamilies.filter((f) => osOnly(f.faces)).length;
+  const adobeOn = useFontStore((s) => s.settings.adobeFontsEnabled);
+  const adobeCount = adobeOn ? allFamilies.filter((f) => f.faces.some(isAdobe)).length : 0;
   const tagCounts = allTags(tags);
   const makerOf = useMakerOf();
   const [showAllMakers, setShowAllMakers] = useState(false);
@@ -370,6 +373,7 @@ export function Sidebar() {
     activatedSession: sessionCount,
     deactivated: deactivatedCount,
     system: systemCount,
+    adobe: adobeCount,
   };
   const browseNav: Record<string, Nav> = {
     library: { kind: "library" },
@@ -379,9 +383,10 @@ export function Sidebar() {
     activatedSession: { kind: "activatedSession" },
     deactivated: { kind: "deactivated" },
     system: { kind: "system" },
+    adobe: { kind: "adobe" },
   };
 
-  const browseIds = sidebarOrder.filter((id) => !hidden.includes(id));
+  const browseIds = sidebarOrder.filter((id) => !hidden.includes(id) && (id !== "adobe" || adobeOn));
   const sectionIds = sectionOrder.filter(
     (id) =>
       !hidden.includes(id) &&

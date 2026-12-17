@@ -6,6 +6,8 @@ export const BROWSE_IDS = [
   "activatedSession",
   "deactivated",
   "system",
+  // Listed only while Adobe Fonts is switched on in Settings.
+  "adobe",
 ] as const;
 export const SECTION_IDS = ["collections", "tags", "makers", "folders"] as const;
 export const FOOTER_IDS = ["online", "trash", "about", "shortcuts"] as const;

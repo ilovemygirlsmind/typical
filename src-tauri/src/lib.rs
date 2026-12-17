@@ -1,5 +1,6 @@
 mod activation;
 mod adobe;
+mod adobe_fonts;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod aliases;
 mod cloud_cmds;
@@ -35,22 +36,31 @@ use tauri::{Manager, State};
 
 #[tauri::command]
 async fn scan_fonts(app: tauri::AppHandle) -> Result<Vec<FontFace>, String> {
-    let (extra, library_dir, linked) = {
+    let (extra, library_dir, linked, adobe_on) = {
         let store: State<Store> = app.state();
         let state = store.0.lock().map_err(|e| e.to_string())?;
         (
             state.extra_dirs.clone(),
             state.active_library_dir().map(|s| s.to_owned()),
             state.linked.clone(),
+            state.adobe_fonts_enabled,
         )
     };
     let managed = scanner::effective_managed_dir(library_dir.as_deref());
-    let faces = tauri::async_runtime::spawn_blocking({
+    let (faces, adobe_faces) = tauri::async_runtime::spawn_blocking({
         let app = app.clone();
-        move || scanner::merge_linked(scanner::scan_all(&app, &extra, &managed), &linked)
+        move || {
+            let faces = scanner::merge_linked(scanner::scan_all(&app, &extra, &managed), &linked);
+            // Creative Cloud's fonts, read where they sit (see adobe_fonts).
+            let adobe_faces = if adobe_on { adobe_fonts::scan() } else { Vec::new() };
+            (faces, adobe_faces)
+        }
     })
     .await
     .map_err(|e| e.to_string())?;
+    if adobe_on {
+        allow_adobe_previews(&app);
+    }
 
     diag::index_library(&faces);
     let probe = activation::probe();
@@ -80,11 +90,21 @@ async fn scan_fonts(app: tauri::AppHandle) -> Result<Vec<FontFace>, String> {
             faces.push(f);
         }
     }
+    let known: std::collections::HashSet<String> = faces.iter().map(|f| f.id.clone()).collect();
+    faces.extend(adobe_faces.into_iter().filter(|f| !known.contains(&f.id)));
     Ok(faces)
 }
 
 #[tauri::command]
+async fn adobe_fonts_status() -> Result<adobe_fonts::Status, String> {
+    tauri::async_runtime::spawn_blocking(adobe_fonts::status)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn set_font_active(store: State<Store>, path: String, active: bool) -> Result<(), String> {
+    adobe_fonts::guard([path.as_str()])?;
     let mut state = store.0.lock().map_err(|e| e.to_string())?;
     activation::sync(&mut state, &path, active)?;
     store::save(&state)
@@ -92,6 +112,7 @@ fn set_font_active(store: State<Store>, path: String, active: bool) -> Result<()
 
 #[tauri::command]
 fn set_fonts_active(store: State<Store>, paths: Vec<String>, active: bool) -> Result<(), String> {
+    adobe_fonts::guard(paths.iter().map(String::as_str))?;
     let mut state = store.0.lock().map_err(|e| e.to_string())?;
 
     let batch = activation::sync_many(&mut state, &paths, active);
@@ -108,6 +129,7 @@ async fn install_fonts(
     existing: Vec<String>,
     mode: String,
 ) -> Result<installer::InstallResult, String> {
+    adobe_fonts::guard(paths.iter().map(String::as_str))?;
     if mode == "cloud" {
         return install_to_cloud(app, store, paths, existing).await;
     }
@@ -215,6 +237,7 @@ async fn copy_to_cloud(
     app: tauri::AppHandle,
     families: Vec<(String, Vec<String>)>,
 ) -> Result<cloud_inbox::CopyResult, String> {
+    adobe_fonts::guard(families.iter().flat_map(|(_, files)| files.iter().map(String::as_str)))?;
     let fonts = cloud_inbox::fonts_dir(&app).ok_or("cloud sync is off, so there is no cloud library to copy to")?;
     tauri::async_runtime::spawn_blocking(move || cloud_inbox::copy_families(&fonts, &families))
         .await
@@ -223,6 +246,7 @@ async fn copy_to_cloud(
 
 #[tauri::command]
 fn uninstall_font(store: State<Store>, path: String, family: String) -> Result<TrashEntry, String> {
+    adobe_fonts::guard([path.as_str()])?;
     {
         let mut state = store.0.lock().map_err(|e| e.to_string())?;
         if state.deactivated.contains(&path) {
@@ -743,6 +767,7 @@ fn get_charset(path: String, face_index: u32) -> Result<Vec<u32>, String> {
 
 #[tauri::command]
 fn export_font(src: String, dest: String) -> Result<(), String> {
+    adobe_fonts::guard([src.as_str()])?;
     std::fs::copy(&src, &dest).map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -764,6 +789,7 @@ static SESSION_ACTIVATED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(
 
 #[tauri::command]
 fn set_fonts_active_session(store: State<Store>, paths: Vec<String>) -> Result<(), String> {
+    adobe_fonts::guard(paths.iter().map(String::as_str))?;
     let mut state = store.0.lock().map_err(|e| e.to_string())?;
     let total = paths.len();
     let batch = activation::sync_many(&mut state, &paths, true);
@@ -820,6 +846,7 @@ fn get_features(path: String, face_index: u32) -> Result<Vec<String>, String> {
 
 #[tauri::command]
 fn export_fonts(paths: Vec<String>, dest_dir: String) -> Result<u32, String> {
+    adobe_fonts::guard(paths.iter().map(String::as_str))?;
     let dir = std::path::Path::new(&dest_dir);
     if !dir.is_dir() {
         return Err("destination is not a directory".into());
@@ -840,6 +867,11 @@ async fn export_collection(
     name: String,
     families: Vec<export::Group>,
 ) -> Result<export::Report, String> {
+    adobe_fonts::guard(
+        families
+            .iter()
+            .flat_map(|g| g.files.iter().flat_map(|f| std::iter::once(f.path.as_str()).chain(f.read_from.as_deref()))),
+    )?;
     tauri::async_runtime::spawn_blocking(move || {
         export::export(std::path::Path::new(&dest_dir), &name, &families)
     })
@@ -860,6 +892,8 @@ struct Settings {
     online_fonts_enabled: bool,
     #[serde(default)]
     keep_static_styles: bool,
+    #[serde(default)]
+    adobe_fonts_enabled: bool,
 }
 
 #[tauri::command]
@@ -875,6 +909,7 @@ fn get_settings(store: State<Store>) -> Result<Settings, String> {
         affinity_deactivate_on_quit: state.affinity_deactivate_on_quit,
         online_fonts_enabled: state.online_fonts_enabled,
         keep_static_styles: state.keep_static_styles,
+        adobe_fonts_enabled: state.adobe_fonts_enabled,
     })
 }
 
@@ -895,6 +930,7 @@ fn set_settings(
         state.affinity_deactivate_on_quit = settings.affinity_deactivate_on_quit;
         state.online_fonts_enabled = settings.online_fonts_enabled;
         state.keep_static_styles = settings.keep_static_styles;
+        state.adobe_fonts_enabled = settings.adobe_fonts_enabled;
         store::save(&state)?;
     }
     allow_dir(
@@ -937,6 +973,21 @@ fn allow_dir(app: &tauri::AppHandle, dir: &std::path::Path) {
     let _ = app.asset_protocol_scope().allow_directory(&dir, true);
 }
 
+/// Lets previews be drawn from Creative Cloud's font folders (each named outright: on macOS
+/// they are hidden folders, which a wider rule would skip).
+fn allow_adobe_previews(app: &tauri::AppHandle) {
+    let scope = app.asset_protocol_scope();
+    for dir in adobe_fonts::preview_dirs() {
+        let _ = scope.allow_directory(&dir, true);
+    }
+}
+
+fn adobe_fonts_on(app: &tauri::AppHandle) -> bool {
+    app.try_state::<Store>()
+        .and_then(|store| store.0.lock().ok().map(|state| state.adobe_fonts_enabled))
+        .unwrap_or(false)
+}
+
 fn allow_previews(app: &tauri::AppHandle, extra: &[String]) {
     let scope = app.asset_protocol_scope();
     for (dir, _) in scanner::all_dirs(extra) {
@@ -946,11 +997,16 @@ fn allow_previews(app: &tauri::AppHandle, extra: &[String]) {
 }
 
 fn apply_watch(app: &tauri::AppHandle, enabled: bool, extra: &[String]) -> Result<(), String> {
+    let adobe_on = adobe_fonts_on(app);
     let handle: State<watcher::WatchHandle> = app.state();
     let mut slot = handle.0.lock().map_err(|e| e.to_string())?;
     *slot = None;
     if enabled {
-        let dirs = scanner::all_dirs(extra).into_iter().map(|(d, _)| d).collect();
+        let mut dirs: Vec<std::path::PathBuf> = scanner::all_dirs(extra).into_iter().map(|(d, _)| d).collect();
+        // Creative Cloud rewrites its list when a font is switched on or off there.
+        if adobe_on {
+            dirs.extend(adobe_fonts::watch_dir());
+        }
         *slot = Some(watcher::start(app.clone(), dirs)?);
     }
     Ok(())
@@ -1086,6 +1142,7 @@ async fn studio_available() -> bool {
 
 #[tauri::command]
 async fn studio_open(paths: Vec<String>) -> Result<(), String> {
+    adobe_fonts::guard(paths.iter().map(String::as_str))?;
     #[cfg(feature = "studio-bridge")]
     return studio_bridge::open(paths).await;
     #[cfg(not(feature = "studio-bridge"))]
@@ -1231,6 +1288,7 @@ async fn editor_open(store: State<'_, Store>, id: String, path: String) -> Resul
         .into_iter()
         .find(|e| e.id == id)
         .ok_or_else(|| "unknown editor".to_string())?;
+    adobe_fonts::guard([path.as_str()])?;
     if !std::path::Path::new(&path).is_file() {
         return Err(format!("{path} was not found"));
     }
@@ -1435,6 +1493,7 @@ pub fn run() {
             set_autostart,
             get_autostart,
             scan_fonts,
+            adobe_fonts_status,
             set_font_active,
             set_fonts_active,
             set_fonts_active_session,

@@ -23,6 +23,7 @@ import { matchAffinityFonts, type AffinityEvent } from "../lib/affinity";
 import { familyActivation, isWebFormat, pathsToToggle, sortFormats, styleGroups } from "../lib/familyState";
 import { folderGroups, inFolder } from "../lib/folders";
 import { makerKey } from "../lib/makers";
+import { isAdobe, osOnly, ownFaces } from "../lib/adobeFonts";
 import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
 import { setQuickMotion } from "../design/springs";
@@ -62,7 +63,7 @@ export type UiScale = "auto" | number;
 export type SortMode = "name" | "styles" | "size" | "glyphs";
 /** "cloud", "repo" and "local" sort by where a font's files live: the cloud library, a followed
  *  repo, or only this computer. */
-export type SourceFilter = "all" | "system" | "user" | "cloud" | "repo" | "local";
+export type SourceFilter = "all" | "system" | "user" | "cloud" | "repo" | "local" | "adobe";
 
 export type Nav =
   | { kind: "library" }
@@ -81,6 +82,8 @@ export type Nav =
   | { kind: "fromRepos"; paths: string[] }
   /** Everything one maker made (`key` is `makerKey` of the name; "" is nobody named). */
   | { kind: "maker"; key: string; name: string }
+  /** Fonts from Adobe Fonts: the ones on this computer, and the ones only other computers have. */
+  | { kind: "adobe" }
   | { kind: "online" }
   | { kind: "repos" };
 
@@ -438,7 +441,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   settingsPage: "general",
   helpOpen: false,
   paletteOpen: false,
-  settings: { extraDirs: [], watchEnabled: false, autoActivateImports: false, libraryDir: null, libraryDirEnabled: false, affinityEnabled: false, affinityDeactivateOnQuit: true, onlineFontsEnabled: false, keepStaticStyles: false },
+  settings: { extraDirs: [], watchEnabled: false, autoActivateImports: false, libraryDir: null, libraryDirEnabled: false, affinityEnabled: false, affinityDeactivateOnQuit: true, onlineFontsEnabled: false, keepStaticStyles: false, adobeFontsEnabled: false },
   affinityConnection: null,
   onlineFamilies: null,
   onlineFetchedAt: null,
@@ -1515,7 +1518,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   },
 
   openInEditor: async (editor, family) => {
-    const path = editorPath(family.faces);
+    const path = editorPath(ownFaces(family.faces));
     if (!path) return;
     try {
       await ipc.editorOpen(editor.id, path);
@@ -1532,6 +1535,16 @@ export const useFontStore = create<FontStore>((set, get) => ({
     } catch (e) {
       set({ settings: prev });
       toast.error(t("toast.couldntSaveSettings"), String(e));
+      return;
+    }
+
+    if (prev.adobeFontsEnabled !== settings.adobeFontsEnabled) {
+      // Leaving the Adobe view or filter behind when the fonts go away.
+      if (!settings.adobeFontsEnabled) {
+        if (get().nav.kind === "adobe") get().setNav({ kind: "library" });
+        if (get().sourceFilter === "adobe") set({ sourceFilter: "all" });
+      }
+      if (get().phase !== "scanning") await get().rescan();
       return;
     }
 
@@ -2128,7 +2141,10 @@ export function selectVisibleFamilies(s: {
     out = out.filter((f) => s.featureFilter.every((tag) => f.features.includes(tag)));
   }
   if (s.sourceFilter === "system") {
-    out = out.filter((f) => f.faces.length > 0 && f.faces.every((fc) => fc.source === "system"));
+    out = out.filter((f) => osOnly(f.faces));
+  }
+  if (s.sourceFilter === "adobe") {
+    out = out.filter((f) => f.faces.some(isAdobe));
   }
   if (s.sourceFilter === "user") {
     out = out.filter((f) => f.faces.some((fc) => fc.source !== "system"));
@@ -2146,7 +2162,7 @@ export function selectVisibleFamilies(s: {
     const want = s.sourceFilter === "local" ? null : s.sourceFilter;
     out = out.filter((f) =>
       want === null
-        ? f.faces.length > 0 && f.faces.every((fc) => match(fc.path) === null)
+        ? f.faces.length > 0 && f.faces.every((fc) => match(fc.path) === null && !fc.adobe)
         : f.faces.some((fc) => match(fc.path) === want),
     );
   }
@@ -2199,7 +2215,10 @@ export function selectVisibleFamilies(s: {
     out = out.filter((f) => f.faces.some((face) => dirs.some((dir) => inFolder(face.path, dir))));
   }
   if (s.nav.kind === "system") {
-    out = out.filter((f) => f.faces.length > 0 && f.faces.every((face) => face.source === "system"));
+    out = out.filter((f) => osOnly(f.faces));
+  }
+  if (s.nav.kind === "adobe") {
+    out = out.filter((f) => f.faces.some(isAdobe));
   }
   if (q) {
     out = out.filter(
@@ -2292,6 +2311,9 @@ export function computeConflicts(fonts: FontFace[]): Map<string, FontConflict[]>
   const byKey = new Map<string, { paths: Set<string>; variable: Set<string>; families: Set<string> }>();
   for (const f of fonts) {
     if (isWebFormat(f.format)) continue;
+    // A copy Adobe Fonts keeps beside one of your own isn't a clash to sort out: it can't be
+    // switched off or removed here, and Adobe's apps pick their own.
+    if (f.adobe) continue;
     const key = f.postscriptName ?? `${f.family} ${f.style}`;
     let entry = byKey.get(key);
     if (!entry) {

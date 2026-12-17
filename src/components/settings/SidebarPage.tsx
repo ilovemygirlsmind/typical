@@ -64,6 +64,7 @@ export function SidebarPage() {
   const setSectionOrder = useFontStore((s) => s.setSectionOrder);
   const setSidebarWidth = useFontStore((s) => s.setSidebarWidth);
   const resetSidebar = useFontStore((s) => s.resetSidebar);
+  const adobeOn = useFontStore((s) => s.settings.adobeFontsEnabled);
 
   const listsMatch = matchesQuery(
     query,
@@ -108,7 +109,10 @@ export function SidebarPage() {
           <div className="side-lists">
             <div className="side-col">
               <div className="side-col-title">{t("side.browse")}</div>
-              <OrderedList ids={sidebarOrder} onReorder={(next) => setSidebarOrder(mergeOrder(sidebarOrder, next))} />
+              <OrderedList
+                ids={sidebarOrder.filter((id) => id !== "adobe" || adobeOn)}
+                onReorder={(next) => setSidebarOrder(mergeOrder(sidebarOrder, next))}
+              />
             </div>
             <div className="side-col">
               <div className="side-col-title">{t("sidebarSettings.sections")}</div>

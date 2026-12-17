@@ -11,7 +11,7 @@ pub fn start(app: tauri::AppHandle, dirs: Vec<PathBuf>) -> Result<notify::Recomm
         let Ok(event) = res else { return };
 
         let mutating = event.kind.is_create() || event.kind.is_modify() || event.kind.is_remove();
-        if mutating && event.paths.iter().any(|p| parser::is_font_file(p)) {
+        if mutating && event.paths.iter().any(|p| parser::is_font_file(p) || crate::adobe_fonts::is_manifest(p)) {
             let _ = app.emit("fonts:changed", ());
         }
         // A zip arriving in the cloud library gets unpacked (see cloud_inbox).
