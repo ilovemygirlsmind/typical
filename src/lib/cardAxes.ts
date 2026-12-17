@@ -56,6 +56,23 @@ export function describeAxes(values: AxisValues): string {
     .join(" · ");
 }
 
+/** The extent of only the glyphs that start within `widthEm` of the line's start: a long line
+ *  is cut off with an ellipsis, and what reaches out from the hidden part needs no room. */
+export function visibleExtent<
+  E extends { top: number; bottom: number; left: number; right: number; width: number; glyphs?: number[][] },
+>(e: E, widthEm: number | null): E {
+  if (!e.glyphs || widthEm === null || widthEm >= e.width) return e;
+  const shown = e.glyphs.filter((g) => g[0] < widthEm);
+  if (shown.length === 0) return { ...e, top: 0, bottom: 0, left: 0, right: 0 };
+  return {
+    ...e,
+    top: Math.max(...shown.map((g) => g[4])),
+    bottom: Math.max(...shown.map((g) => -g[3])),
+    left: Math.max(0, ...shown.map((g) => -g[1])),
+    right: 0,
+  };
+}
+
 /** Padding that gives a line room for ink measured from the font file (ems, see ink_extent.rs),
  *  inside a line box of `lineHeight`, up to `maxEm` on each side. */
 export function extentPadding(

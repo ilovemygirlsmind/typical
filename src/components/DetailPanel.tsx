@@ -276,6 +276,65 @@ function CardAxesButtons({
   );
 }
 
+/** An axis's value: click it to type one (held inside the axis's range); Enter or clicking away
+ *  keeps it, Escape puts the old one back. */
+function AxisValue({
+  value,
+  min,
+  max,
+  label,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  label: string;
+  onChange: (v: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    const n = Number((draft ?? "").replace(",", "."));
+    if (draft !== null && draft.trim() !== "" && Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)));
+    setDraft(null);
+  };
+  if (draft === null) {
+    return (
+      <button
+        className="axis-value axis-value-btn tabular"
+        title={label}
+        aria-label={label}
+        onClick={() => setDraft(String(Math.round(value * 100) / 100))}
+      >
+        {Math.round(value)}
+      </button>
+    );
+  }
+  return (
+    <input
+      className="axis-value axis-value-input tabular"
+      autoFocus
+      inputMode="decimal"
+      value={draft}
+      aria-label={label}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") commit();
+        if (e.key === "Escape") setDraft(null);
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          const step = (e.shiftKey ? 10 : 1) * (e.key === "ArrowUp" ? 1 : -1);
+          const n = Math.min(max, Math.max(min, (Number(draft) || 0) + step));
+          setDraft(String(n));
+          onChange(n);
+        }
+      }}
+    />
+  );
+}
+
 function AxisSliders({
   axes,
   values,
@@ -306,7 +365,13 @@ function AxisSliders({
               onChange={(e) => onChange(a.tag, Number(e.target.value))}
               aria-label={t("detail.axisAria", { name: axisName(a.tag) })}
             />
-            <span className="axis-value tabular">{Math.round(v)}</span>
+            <AxisValue
+              value={v}
+              min={a.min}
+              max={a.max}
+              label={t("detail.axisValueAria", { name: axisName(a.tag) })}
+              onChange={(n) => onChange(a.tag, n)}
+            />
           </div>
         );
       })}

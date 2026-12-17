@@ -3118,9 +3118,32 @@ h2.detail-title.copy-name {
 .axis-value {
   font-size: var(--fs-11);
   color: var(--text-tertiary);
-  width: 34px;
+  width: 44px;
   text-align: right;
   flex-shrink: 0;
+}
+/* Click the number to type one: a quiet button that shows it is editable on hover. */
+.axis-value-btn,
+.axis-value-input {
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-xs);
+  background: transparent;
+  font-family: inherit;
+  line-height: 20px;
+  cursor: text;
+}
+.axis-value-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--line);
+  background: var(--field-bg);
+}
+.axis-value-input {
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: var(--field-bg);
+  outline: none;
 }
 .axis-reset {
   align-self: flex-end;

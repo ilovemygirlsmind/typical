@@ -1162,5 +1162,6 @@
   "sc.backForward": "Back and forward through views (or the mouse's side buttons)",
   "card.axesMark": "Previewed at {values} (set in the details panel)",
   "detail.useOnCard": "Use on card",
-  "detail.resetCard": "Reset card"
+  "detail.resetCard": "Reset card",
+  "detail.axisValueAria": "{name}: click to type a value"
 }

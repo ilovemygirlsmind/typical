@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardSettings, cleanAxes, describeAxes, extentPadding, parseVariation, variationCss } from "../src/lib/cardAxes.ts";
+import { cardSettings, cleanAxes, describeAxes, extentPadding, parseVariation, variationCss, visibleExtent } from "../src/lib/cardAxes.ts";
 
 const fungal = {
   isVariable: true,
@@ -40,4 +40,17 @@ test("a fully grown Fungal gets room from its real outlines, up to 2.5 em a side
   assert.ok(pad.top > 60 && pad.top < 2.5 * 48);
   assert.ok(pad.bottom > 50);
   assert.equal(extentPadding({ ...e, top: 9 }, 48, 1.15).top, 120, "capped at 2.5 em");
+});
+
+test("only the letters that show count toward the room", () => {
+  const e = {
+    top: 2.28, bottom: 1.62, left: 1.26, right: 0, width: 22, ascent: 0.76, descent: 0.24,
+    // T reaches far left; d (near the end) reaches far up.
+    glyphs: [[0, -1.26, 2.1, -0.1, 1.1], [1, 0.9, 2.0, -0.3, 0.9], [20, 19.9, 21, -0.4, 2.28]],
+  };
+  const v = visibleExtent(e, 6);
+  assert.equal(v.top, 1.1);
+  assert.equal(v.bottom, 0.3);
+  assert.equal(v.left, 1.26);
+  assert.equal(visibleExtent(e, 30), e, "the whole line shows");
 });

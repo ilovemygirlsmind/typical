@@ -9,7 +9,7 @@ import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { AdobeMark, ManagedLock } from "./AdobeMark";
 import { fitCase, useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
-import { useAxisInkPadding } from "../lib/axisInk";
+import { useAxisInkPadding, useShownWidth } from "../lib/axisInk";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { openTagChipMenu } from "./TagColorPicker";
 import { useMakerOf } from "./useMakers";
@@ -231,7 +231,8 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
     [lead, cardAxes, variation],
   );
   const leadVariation = leadAxes ? variationCss(leadAxes) : variation;
-  const axisInk = useAxisInkPadding(leadAxes ? lead : null, leadAxes, text, size, 1.15);
+  const [previewBox, shownWidth] = useShownWidth<HTMLDivElement>();
+  const axisInk = useAxisInkPadding(leadAxes ? lead : null, leadAxes, text, size, 1.15, shownWidth);
   const plainInk = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
   const ink = axisInk ?? plainInk;
   const evenOn = useFontStore((s) => s.evenSpacing);
@@ -431,7 +432,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
             exit={{ height: 0, opacity: 0, transition: { ...springSnappy } }}
             transition={springSoft}
           >
-            <div className={`card-preview ${cover ? "card-preview-cover" : ""}`} style={{ minHeight: size * 1.35 }}>
+            <div ref={previewBox} className={`card-preview ${cover ? "card-preview-cover" : ""}`} style={{ minHeight: size * 1.35 }}>
               {cover && (
                 <img
                   className="card-cover-thumb"

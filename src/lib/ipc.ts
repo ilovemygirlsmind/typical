@@ -53,6 +53,8 @@ export interface InkExtent {
   width: number;
   ascent: number;
   descent: number;
+  /** Each inked glyph: [pen x, left, right, bottom, top] in ems. */
+  glyphs?: [number, number, number, number, number][];
 }
 
 export interface AdobeFontsStatus {
