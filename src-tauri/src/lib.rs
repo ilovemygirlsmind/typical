@@ -6,6 +6,7 @@ mod aliases;
 mod cloud_cmds;
 mod cloud_inbox;
 mod gitfonts;
+mod ink_extent;
 mod sync;
 mod affinity;
 mod covers;
@@ -740,6 +741,17 @@ async fn get_preview_font(path: String, face_index: u32) -> Result<tauri::ipc::R
             Err(format!("couldn't rebuild a preview for {path}"))
         }
     }
+}
+
+/// How far `text` reaches when set in a font at the given axis values (see ink_extent).
+#[tauri::command]
+async fn ink_extent(path: String, face_index: u32, text: String, axes: Vec<(String, f32)>) -> Result<ink_extent::Extent, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let data = parser::read_sfnt(std::path::Path::new(&path))?;
+        ink_extent::measure(&data, face_index, &text, &axes)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -1494,6 +1506,7 @@ pub fn run() {
             get_autostart,
             scan_fonts,
             adobe_fonts_status,
+            ink_extent,
             set_font_active,
             set_fonts_active,
             set_fonts_active_session,

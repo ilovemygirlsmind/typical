@@ -6,6 +6,7 @@
 // Each file holds the whole library as last-writer-wins entries, with
 // tombstones, so removing a tag on one machine removes it everywhere.
 
+import { cleanAxes } from "../cardAxes.ts";
 import { cleanAdobeList, sameAdobeList, type AdobeDeviceList, type AdobeFamily } from "../adobeFonts.ts";
 
 export interface RepoSpec {
@@ -25,6 +26,8 @@ export interface Curation {
   repos: Record<string, RepoSpec>;
   /** Tag colours chosen by hand (hex). */
   tagColors?: Record<string, string>;
+  /** Variable-axis values a family's card previews at ("Use on card"). */
+  cardAxes?: Record<string, Record<string, number>>;
 }
 
 export interface Entry {
@@ -58,6 +61,7 @@ export const emptyCuration = (): Curation => ({
   makers: {},
   repos: {},
   tagColors: {},
+  cardAxes: {},
 });
 
 export function flatten(c: Curation): Flat {
@@ -75,6 +79,9 @@ export function flatten(c: Curation): Flat {
   }
   for (const [family, maker] of Object.entries(c.makers ?? {})) {
     if (maker.trim()) flat[key("w", family)] = maker;
+  }
+  for (const [family, axes] of Object.entries(c.cardAxes ?? {})) {
+    if (Object.keys(axes).length > 0) flat[key("v", family)] = JSON.stringify(axes);
   }
   for (const [tag, color] of Object.entries(c.tagColors ?? {})) {
     if (color.trim()) flat[key("k", tag)] = color;
@@ -122,6 +129,14 @@ export function inflate(entries: Record<string, Entry>): Curation {
         break;
       case "k":
         (c.tagColors ??= {})[parts[1]] = v;
+        break;
+      case "v":
+        try {
+          const axes = cleanAxes(JSON.parse(v));
+          if (axes) (c.cardAxes ??= {})[parts[1]] = axes;
+        } catch {
+          // unreadable entry: leave it out
+        }
         break;
       case "r":
         try {

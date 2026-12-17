@@ -1,6 +1,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertTriangle, ChevronRight, Star } from "lucide-react";
+import { AlertTriangle, ChevronRight, SlidersHorizontal, Star } from "lucide-react";
+import { cardSettings, describeAxes, parseVariation, variationCss } from "../lib/cardAxes";
 import { memo, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, springSoft, staggerDelay } from "../design/springs";
@@ -8,6 +9,7 @@ import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { AdobeMark, ManagedLock } from "./AdobeMark";
 import { fitCase, useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
+import { useAxisInkPadding } from "../lib/axisInk";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { openTagChipMenu } from "./TagColorPicker";
 import { useMakerOf } from "./useMakers";
@@ -101,7 +103,15 @@ function FacePreview({
   const setStyleActive = useFontStore((s) => s.setStyleActive);
   const sampleSize = Math.min(size, 32);
   text = fitCase(fontFamily, text);
-  const ink = useInkPadding(
+  // The card's own axis values ("Use on card"); a style drawn by weight keeps its weight.
+  const cardAxes = useFontStore((s) => s.cardAxes[family]);
+  const rowAxes = useMemo(() => {
+    const set = cardSettings(face, cardAxes);
+    if (set && synthesize) delete set.wght;
+    return set && Object.keys(set).length > 0 ? set : null;
+  }, [face, cardAxes, synthesize]);
+  const axisInk = useAxisInkPadding(rowAxes ? face : null, rowAxes, text, sampleSize, 1.3);
+  const plainInk = useInkPadding(
     fontFamily,
     text,
     sampleSize,
@@ -109,6 +119,7 @@ function FacePreview({
     face.italic,
     synthesize ? face.weight : undefined,
   );
+  const ink = axisInk ?? plainInk;
   const evenOn = useFontStore((s) => s.evenSpacing);
   const spaced = useEvenSpacing(synthesize ? null : fontFamily, text, face.italic, evenOn);
   return (
@@ -129,7 +140,7 @@ function FacePreview({
               fontFamily,
               fontSize: sampleSize,
               fontStyle: face.italic ? "italic" : "normal",
-
+              fontVariationSettings: variationCss(rowAxes),
               fontWeight: synthesize ? face.weight : undefined,
             }}
             initial={{ opacity: 0, y: 4 }}
@@ -213,7 +224,16 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const { face: lead, variation } = useMemo(() => previewFace(family.faces, previewWeight), [family.faces, previewWeight]);
   const { fontFamily, failed } = useFontCss(lead);
   const text = useOwnText(fontFamily, lead, fitCase(fontFamily, previewText(sampleText, family.name, previewUppercase)));
-  const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
+  // Axis values saved for this family's card win over the toolbar's preview weight.
+  const cardAxes = useFontStore((s) => s.cardAxes[family.name]);
+  const leadAxes = useMemo(
+    () => (cardAxes ? cardSettings(lead, cardAxes, parseVariation(variation)) : null),
+    [lead, cardAxes, variation],
+  );
+  const leadVariation = leadAxes ? variationCss(leadAxes) : variation;
+  const axisInk = useAxisInkPadding(leadAxes ? lead : null, leadAxes, text, size, 1.15);
+  const plainInk = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
+  const ink = axisInk ?? plainInk;
   const evenOn = useFontStore((s) => s.evenSpacing);
   const spaced = useEvenSpacing(fontFamily, text, lead.italic, evenOn);
   const editing = useInlineEdit((s) => s.family === family.name);
@@ -256,6 +276,16 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
         <FormatBadge formats={family.formats} isVariable={family.isVariable} />
         <span className="card-name">{family.name}</span>
         <CloudMark paths={facePaths} />
+        {leadAxes && (
+          <span
+            className="card-axes-mark"
+            role="img"
+            title={t("card.axesMark", { values: describeAxes(leadAxes) })}
+            aria-label={t("card.axesMark", { values: describeAxes(leadAxes) })}
+          >
+            <SlidersHorizontal size={11} strokeWidth={1.75} />
+          </span>
+        )}
         <AdobeMark faces={family.faces} onlyPartial />
         {canExpand && (
           <motion.button
@@ -418,7 +448,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                   <InlineSampleInput
                     key="edit"
                     className="preview-text"
-                    style={{ ...ink, fontFamily, fontSize: size, fontStyle: lead.italic ? "italic" : "normal", fontVariationSettings: variation }}
+                    style={{ ...ink, fontFamily, fontSize: size, fontStyle: lead.italic ? "italic" : "normal", fontVariationSettings: leadVariation }}
                   />
                 ) : fontFamily ? (
                   <motion.p
@@ -429,7 +459,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
                       fontFamily,
                       fontSize: size,
                       fontStyle: lead.italic ? "italic" : "normal",
-                      fontVariationSettings: variation,
+                      fontVariationSettings: leadVariation,
                     }}
                     initial={{ opacity: 0, y: 5 }}
                     animate={{ opacity: 1, y: 0 }}

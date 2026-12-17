@@ -44,6 +44,17 @@ export interface FontFace {
   adobe?: AdobeInfo | null;
 }
 
+/** How far a line reaches in a font at chosen axis values, in ems (see ink_extent.rs). */
+export interface InkExtent {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  width: number;
+  ascent: number;
+  descent: number;
+}
+
 export interface AdobeFontsStatus {
   /** Creative Cloud's font list was found on this computer. */
   found: boolean;
@@ -286,6 +297,8 @@ export const ipc = {
   removeCover: (family: string) => invoke<void>("remove_cover", { family }),
   scanFonts: () => invoke<FontFace[]>("scan_fonts"),
   adobeFontsStatus: () => invoke<AdobeFontsStatus>("adobe_fonts_status"),
+  inkExtent: (path: string, faceIndex: number, text: string, axes: [string, number][]) =>
+    invoke<InkExtent>("ink_extent", { path, faceIndex, text, axes }),
   setFontActive: (path: string, active: boolean) =>
     invoke<void>("set_font_active", { path, active }),
   setFontsActive: (paths: string[], active: boolean) =>

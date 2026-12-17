@@ -17,6 +17,7 @@ import { useT } from "../lib/i18n";
 import { SIZES, useFontStore, type Family } from "../state/fontStore";
 import { SelectBox } from "./SelectBox";
 import { previewFace, previewText } from "../lib/familyState";
+import { cardSettings, parseVariation, variationCss } from "../lib/cardAxes";
 
 const MIN_TILE = 220;
 const GAP = 14;
@@ -46,6 +47,11 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
 
   const previewWeight = useFontStore((s) => s.previewWeight);
   const { face: lead, variation } = useMemo(() => previewFace(family.faces, previewWeight), [family.faces, previewWeight]);
+  const cardAxes = useFontStore((s) => s.cardAxes[family.name]);
+  const leadVariation = useMemo(() => {
+    const set = cardAxes ? cardSettings(lead, cardAxes, parseVariation(variation)) : null;
+    return set ? variationCss(set) : variation;
+  }, [lead, cardAxes, variation]);
   const showImage = Boolean(cover) && !broken;
   const { fontFamily } = useFontCss(showImage ? null : lead);
   const text = fitCase(fontFamily, previewText(sampleText, family.name, previewUppercase));
@@ -96,7 +102,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
           <InlineSampleInput
             multiline
             className="cover-specimen"
-            style={{ fontFamily, fontSize: Math.min(SIZES[sizeIndex], 44), fontStyle: lead.italic ? "italic" : "normal", fontVariationSettings: variation }}
+            style={{ fontFamily, fontSize: Math.min(SIZES[sizeIndex], 44), fontStyle: lead.italic ? "italic" : "normal", fontVariationSettings: leadVariation }}
           />
         ) : (
           <span
@@ -105,7 +111,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
               fontFamily: fontFamily ?? undefined,
               fontSize: Math.min(SIZES[sizeIndex], 44),
               fontStyle: lead.italic ? "italic" : "normal",
-              fontVariationSettings: variation,
+              fontVariationSettings: leadVariation,
               opacity: fontFamily ? 1 : 0,
             }}
           >

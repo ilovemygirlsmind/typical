@@ -130,6 +130,7 @@ function localCuration(base: Flat | null): Curation {
     notes: s.notes,
     makers: s.makers,
     tagColors: s.tagColors,
+    cardAxes: s.cardAxes,
     repos,
   };
 }
@@ -161,6 +162,9 @@ async function applyMerged(local: Curation, merged: Curation) {
   });
   if (JSON.stringify(merged.tagColors ?? {}) !== JSON.stringify(useFontStore.getState().tagColors)) {
     useFontStore.getState().setTagColors(merged.tagColors ?? {});
+  }
+  if (JSON.stringify(merged.cardAxes ?? {}) !== JSON.stringify(useFontStore.getState().cardAxes)) {
+    useFontStore.getState().setAllCardAxes(merged.cardAxes ?? {});
   }
 
   const repos = useCloudStore.getState().repos;
@@ -340,7 +344,8 @@ export const useCloudStore = create<CloudStore>((set, get) => ({
         s.favorites !== prev.favorites ||
         s.notes !== prev.notes ||
         s.makers !== prev.makers ||
-        s.tagColors !== prev.tagColors
+        s.tagColors !== prev.tagColors ||
+        s.cardAxes !== prev.cardAxes
       ) {
         scheduleSync();
       }

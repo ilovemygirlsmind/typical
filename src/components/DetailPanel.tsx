@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { AlertTriangle, Copy, GitBranch, Download, ExternalLink, FolderOpen, GripVertical, ImageOff, ImagePlus, Pencil, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
+import { AlertTriangle, Copy, GitBranch, Download, ExternalLink, SlidersHorizontal, FolderOpen, GripVertical, ImageOff, ImagePlus, Pencil, PencilRuler, Plus, RotateCcw, Scale, Star, Trash2, X } from "lucide-react";
 import { formatManual, makerKey, parseManual } from "../lib/makers";
 import { useMakerOf } from "./useMakers";
 import { useCloudMatcher } from "./CloudMark";
@@ -226,6 +226,54 @@ const SCRIPT_KEYS = new Map<string, TKey>(
 function scriptLabel(code: string): string {
   const key = SCRIPT_KEYS.get(code);
   return key ? translate(key) : code;
+}
+
+/** "Use on card" saves the sliders' values for this family's card (and the other computers');
+ *  "Reset card" goes back to the font's defaults there. */
+function CardAxesButtons({
+  family,
+  axes,
+  values,
+  onReset,
+}: {
+  family: string;
+  axes: VariationAxis[];
+  values: Record<string, number>;
+  onReset: () => void;
+}) {
+  const t = useT();
+  const saved = useFontStore((s) => s.cardAxes[family]);
+  const setCardAxes = useFontStore((s) => s.setCardAxes);
+  const wanted: Record<string, number> = {};
+  for (const a of axes) {
+    const v = values[a.tag];
+    if (v !== undefined && v !== a.default) wanted[a.tag] = Math.round(v * 100) / 100;
+  }
+  const same = JSON.stringify(wanted) === JSON.stringify(saved ?? {});
+  const any = Object.keys(wanted).length > 0;
+  if (!saved && !any) return null;
+  return (
+    <span className="detail-heading-actions joined-actions">
+      {any && !same && (
+        <button className="detail-heading-action" onClick={() => setCardAxes(family, wanted)}>
+          <SlidersHorizontal size={12} strokeWidth={1.5} />
+          {t("detail.useOnCard")}
+        </button>
+      )}
+      {saved && (
+        <button
+          className="detail-heading-action"
+          onClick={() => {
+            setCardAxes(family, null);
+            onReset();
+          }}
+        >
+          <RotateCcw size={12} strokeWidth={1.5} />
+          {t("detail.resetCard")}
+        </button>
+      )}
+    </span>
+  );
 }
 
 function AxisSliders({
@@ -791,7 +839,8 @@ export function DetailPanel() {
   const [featureOverrides, setFeatureOverrides] = useState<Record<string, boolean>>({});
   useEffect(() => {
     setStyleId(null);
-    setAxisValues({});
+    // Opens on the values its card previews at, if any were saved.
+    setAxisValues(selectedFamily ? { ...(useFontStore.getState().cardAxes[selectedFamily] ?? {}) } : {});
     setFeatureOverrides({});
   }, [selectedFamily]);
 
@@ -1022,7 +1071,10 @@ export function DetailPanel() {
               <motion.section
                 variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: spring } }}
               >
-                <div className="detail-heading">{t("detail.variableAxes")}</div>
+                <div className="detail-heading detail-heading-row">
+                  <span>{t("detail.variableAxes")}</span>
+                  <CardAxesButtons family={family.name} axes={lead.axes} values={axisValues} onReset={() => setAxisValues({})} />
+                </div>
                 <AxisSliders
                   axes={lead.axes}
                   values={axisValues}

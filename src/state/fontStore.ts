@@ -24,6 +24,7 @@ import { familyActivation, isWebFormat, pathsToToggle, sortFormats, styleGroups 
 import { folderGroups, inFolder } from "../lib/folders";
 import { makerKey } from "../lib/makers";
 import { isAdobe, osOnly, ownFaces } from "../lib/adobeFonts";
+import { cleanAxes } from "../lib/cardAxes";
 import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
 import { setQuickMotion } from "../design/springs";
@@ -126,6 +127,10 @@ interface FontStore {
   editMakerFor: string | null;
   /** Tag colours chosen by hand (hex), kept in prefs and synced. */
   tagColors: Record<string, string>;
+  /** Variable-axis values each family's card previews at (set with "Use on card"). */
+  cardAxes: Record<string, Record<string, number>>;
+  setCardAxes: (family: string, axes: Record<string, number> | null) => void;
+  setAllCardAxes: (all: Record<string, Record<string, number>>) => void;
   /** The tag whose colour is being edited, and where its picker opens. */
   editTagColor: { tag: string; x: number; y: number } | null;
   covers: Record<string, string>;
@@ -400,6 +405,7 @@ function persistPrefs(get: () => FontStore) {
       evenSpacing: s.evenSpacing,
       previewWeight: s.previewWeight,
       tagColors: s.tagColors,
+      cardAxes: s.cardAxes,
       sort: s.sort,
       panelWidth: s.panelWidth,
       motionPref: s.motionPref,
@@ -436,6 +442,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
   makerFilter: [],
   editMakerFor: null,
   tagColors: {},
+  cardAxes: {},
   editTagColor: null,
   covers: {},
   trash: [],
@@ -552,6 +559,14 @@ export const useFontStore = create<FontStore>((set, get) => ({
           typeof prefs.previewWeight === "number" && prefs.previewWeight !== 400 ? prefs.previewWeight : null,
         tagColors:
           prefs.tagColors && typeof prefs.tagColors === "object" ? (prefs.tagColors as Record<string, string>) : {},
+        cardAxes: Object.fromEntries(
+          Object.entries(
+            prefs.cardAxes && typeof prefs.cardAxes === "object" ? (prefs.cardAxes as Record<string, unknown>) : {},
+          ).flatMap(([family, raw]) => {
+            const axes = cleanAxes(raw);
+            return axes ? [[family, axes]] : [];
+          }),
+        ),
         sort: (["name", "styles", "size", "glyphs"] as const).includes(prefs.sort as SortMode)
           ? (prefs.sort as SortMode)
           : "name",
@@ -1876,6 +1891,17 @@ export const useFontStore = create<FontStore>((set, get) => ({
     if (color) next[tag] = color;
     else delete next[tag];
     set({ tagColors: next });
+    persistPrefs(get);
+  },
+  setCardAxes: (family, axes) => {
+    const next = { ...get().cardAxes };
+    if (axes && Object.keys(axes).length > 0) next[family] = axes;
+    else delete next[family];
+    set({ cardAxes: next });
+    persistPrefs(get);
+  },
+  setAllCardAxes: (cardAxes) => {
+    set({ cardAxes });
     persistPrefs(get);
   },
   setTagColors: (tagColors) => {

@@ -6708,3 +6708,24 @@ textarea.inline-sample {
   color: var(--text-secondary);
   max-width: 70ch;
 }
+
+/* "Use on card" / "Reset card" beside the variable axes heading. */
+.detail-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* After a family's name when its card previews at saved axis values. */
+.card-axes-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-left: -5px;
+  color: var(--accent);
+  cursor: help;
+}
+.card-axes-mark svg {
+  display: block;
+}
