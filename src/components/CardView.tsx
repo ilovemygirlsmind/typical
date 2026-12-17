@@ -9,7 +9,7 @@ import { spring, staggerDelay } from "../design/springs";
 import { openContextMenu } from "../design/primitives/ContextMenu";
 import { spacedText, useEvenSpacing } from "../lib/opticalSpacing";
 import { InlineSampleInput, editFromClick, useInlineEdit } from "./InlineSample";
-import { useFontCss } from "../lib/fontLoader";
+import { fitCase, useFontCss } from "../lib/fontLoader";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { buildFamilyMenu } from "../lib/menus";
 import { playStar } from "../lib/sound";
@@ -48,7 +48,7 @@ const CoverTile = memo(function CoverTile({ family, cover }: { family: Family; c
   const { face: lead, variation } = useMemo(() => previewFace(family.faces, previewWeight), [family.faces, previewWeight]);
   const showImage = Boolean(cover) && !broken;
   const { fontFamily } = useFontCss(showImage ? null : lead);
-  const text = previewText(sampleText, family.name, previewUppercase);
+  const text = fitCase(fontFamily, previewText(sampleText, family.name, previewUppercase));
   const evenOn = useFontStore((s) => s.evenSpacing);
   const spaced = useEvenSpacing(fontFamily, text, lead.italic, evenOn);
   const editing = useInlineEdit((s) => s.family === family.name);

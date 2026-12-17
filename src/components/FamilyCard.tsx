@@ -6,7 +6,7 @@ import { PillToggle } from "../design/primitives/PillToggle";
 import { spring, springSnappy, springSoft, staggerDelay } from "../design/springs";
 import { CloudMark, useCloudMatcher } from "./CloudMark";
 import { AdobeMark, ManagedLock } from "./AdobeMark";
-import { useFontCss, useOwnText } from "../lib/fontLoader";
+import { fitCase, useFontCss, useOwnText } from "../lib/fontLoader";
 import { useInkPadding } from "../lib/inkFit";
 import { justDragged, startCardDrag } from "../lib/cardDrag";
 import { openTagChipMenu } from "./TagColorPicker";
@@ -100,6 +100,7 @@ function FacePreview({
   const { fontFamily, failed } = useFontCss(face);
   const setStyleActive = useFontStore((s) => s.setStyleActive);
   const sampleSize = Math.min(size, 32);
+  text = fitCase(fontFamily, text);
   const ink = useInkPadding(
     fontFamily,
     text,
@@ -211,7 +212,7 @@ export const FamilyCard = memo(function FamilyCard({ family }: { family: Family 
   const previewWeight = useFontStore((s) => s.previewWeight);
   const { face: lead, variation } = useMemo(() => previewFace(family.faces, previewWeight), [family.faces, previewWeight]);
   const { fontFamily, failed } = useFontCss(lead);
-  const text = useOwnText(fontFamily, lead, previewText(sampleText, family.name, previewUppercase));
+  const text = useOwnText(fontFamily, lead, fitCase(fontFamily, previewText(sampleText, family.name, previewUppercase)));
   const ink = useInkPadding(fontFamily, text, size, 1.15, lead.italic);
   const evenOn = useFontStore((s) => s.evenSpacing);
   const spaced = useEvenSpacing(fontFamily, text, lead.italic, evenOn);

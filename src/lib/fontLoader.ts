@@ -63,6 +63,36 @@ export function drawsNothing(fontFamily: string, text: string): boolean {
 }
 let probe: CanvasRenderingContext2D | null | undefined;
 
+const caseOf = new Map<string, "upper" | "lower" | "both">();
+
+/** Which letters a font has: only capitals, only small letters, or both. A missing letter draws
+ *  no ink (the blank underlay stands in), so each letter is measured on its own. */
+function letterCase(fontFamily: string): "upper" | "lower" | "both" {
+  const known = caseOf.get(fontFamily);
+  if (known) return known;
+  const ctx = (probe ??= document.createElement("canvas").getContext("2d"));
+  if (!blankUnderlay || !ctx) return "both";
+  ctx.font = `40px "${fontFamily}"`;
+  const inked = (letters: string) =>
+    [...letters].filter((ch) => {
+      const m = ctx.measureText(ch);
+      return m.actualBoundingBoxAscent + m.actualBoundingBoxDescent > 0 && m.actualBoundingBoxRight + m.actualBoundingBoxLeft > 0;
+    }).length;
+  const upper = inked("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  const lower = inked("abcdefghijklmnopqrstuvwxyz");
+  const result = upper >= 13 && lower < 5 ? "upper" : lower >= 13 && upper < 5 ? "lower" : "both";
+  caseOf.set(fontFamily, result);
+  return result;
+}
+
+/** The preview text in the case the font has: a capitals-only font shows it in capitals, a
+ *  font of small letters only in small letters, instead of leaving gaps. */
+export function fitCase(fontFamily: string | null, text: string): string {
+  if (!fontFamily) return text;
+  const c = letterCase(fontFamily);
+  return c === "upper" ? text.toLocaleUpperCase() : c === "lower" ? text.toLocaleLowerCase() : text;
+}
+
 const ownSamples = new Map<string, string>();
 
 /** The preview text to show: the usual sample, or a run of the font's own characters when the
