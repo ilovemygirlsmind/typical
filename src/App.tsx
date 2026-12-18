@@ -50,12 +50,12 @@ function ScanSkeleton() {
   const { done, total } = useFontStore((s) => s.scanProgress);
   return (
     <div className="scan-skeleton">
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="skeleton skeleton-card" style={{ animationDelay: `${i * 0.08}s` }} />
-      ))}
       <div className="scan-progress tabular">
         {total > 0 ? t("scan.reading", { done, total }) : t("scan.finding")}
       </div>
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="skeleton skeleton-card" style={{ animationDelay: `${i * 0.08}s` }} />
+      ))}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 use crate::font_types::{FontFace, FontSource};
 use crate::parser;
 use serde::Serialize;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use tauri::Emitter;
 use walkdir::WalkDir;
@@ -114,13 +114,35 @@ pub fn scan_all(app: &tauri::AppHandle, extra: &[String], managed: &Path) -> Vec
         .collect();
 
     let total = files.len();
+    let mut cache = ScanCache::load();
+    let mut next = ScanCache::default();
+    let mut waiting: Vec<PathBuf> = Vec::new();
     let mut faces = Vec::with_capacity(total);
     for (done, (path, base_source)) in files.into_iter().enumerate() {
         let source = classify(&path, base_source, managed);
-        faces.extend(parser::parse_font_file(&path, source));
+        let stamp = FileStamp::of(&path);
+        let key = path.to_string_lossy().into_owned();
+        match stamp {
+            // Online-only (Dropbox, iCloud): opening it would wait for a download.
+            // Fetch those in the background and add them once they're here.
+            Some(st) if st.online_only => waiting.push(path),
+            Some(st) => {
+                let parsed = match cache.files.remove(&key) {
+                    Some(hit) if hit.size == st.size && hit.mtime == st.mtime && hit.source == source => hit.faces,
+                    _ => parser::parse_font_file(&path, source),
+                };
+                faces.extend(parsed.iter().cloned());
+                next.files.insert(key, CachedFile { size: st.size, mtime: st.mtime, source, faces: parsed });
+            }
+            None => {}
+        }
         if done % 25 == 0 || done + 1 == total {
             let _ = app.emit("scan:progress", ScanProgress { done: done + 1, total });
         }
+    }
+    next.save();
+    if !waiting.is_empty() {
+        fetch_in_background(app.clone(), waiting);
     }
 
     faces.sort_by(|a, b| a.id.cmp(&b.id));
@@ -214,4 +236,126 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&tmp);
     }
+}
+
+// ---- Scan cache -----------------------------------------------------------------------------
+// Reading every font file on every launch is quick on a local disk but slow where files live in
+// Dropbox or on a slow drive. What a file holds is remembered by path, size and modified time, so
+// a launch re-reads only the files that changed.
+
+#[derive(Serialize, serde::Deserialize, Default)]
+struct ScanCache {
+    #[serde(default)]
+    version: u32,
+    #[serde(default)]
+    files: HashMap<String, CachedFile>,
+}
+
+#[derive(Serialize, serde::Deserialize)]
+struct CachedFile {
+    size: u64,
+    mtime: u128,
+    source: FontSource,
+    faces: Vec<FontFace>,
+}
+
+/// Bump when what the parser records changes, so old entries are read again.
+const CACHE_VERSION: u32 = 1;
+
+impl ScanCache {
+    fn path() -> PathBuf {
+        crate::store::app_data_dir().join("scan-cache.json")
+    }
+    fn load() -> Self {
+        std::fs::read(Self::path())
+            .ok()
+            .and_then(|raw| serde_json::from_slice::<ScanCache>(&raw).ok())
+            .filter(|c| c.version == CACHE_VERSION)
+            .unwrap_or_default()
+    }
+    fn save(mut self) {
+        self.version = CACHE_VERSION;
+        if let Ok(raw) = serde_json::to_vec(&self) {
+            let path = Self::path();
+            let tmp = path.with_extension("json.tmp");
+            if std::fs::write(&tmp, raw).is_ok() {
+                let _ = std::fs::rename(&tmp, &path);
+            }
+        }
+    }
+}
+
+struct FileStamp {
+    size: u64,
+    mtime: u128,
+    online_only: bool,
+}
+
+impl FileStamp {
+    fn of(path: &Path) -> Option<FileStamp> {
+        let meta = std::fs::metadata(path).ok()?;
+        let mtime = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        Some(FileStamp { size: meta.len(), mtime, online_only: online_only(&meta) })
+    }
+}
+
+/// macOS marks a file whose contents are still in the cloud (Dropbox, iCloud) as dataless.
+#[cfg(target_os = "macos")]
+fn online_only(meta: &std::fs::Metadata) -> bool {
+    use std::os::macos::fs::MetadataExt;
+    const SF_DATALESS: u32 = 0x4000_0000;
+    meta.st_flags() & SF_DATALESS != 0
+}
+
+/// Windows: Dropbox and OneDrive placeholders carry the recall-on-data-access attribute.
+#[cfg(target_os = "windows")]
+fn online_only(meta: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
+    const OFFLINE: u32 = 0x0000_1000;
+    meta.file_attributes() & (RECALL_ON_DATA_ACCESS | OFFLINE) != 0
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn online_only(_meta: &std::fs::Metadata) -> bool {
+    false
+}
+
+/// Asks for online-only font files to be downloaded (reading one is the request), a few at a
+/// time, and has the library read again as they land. Runs once at a time.
+fn fetch_in_background(app: tauri::AppHandle, paths: Vec<PathBuf>) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static RUNNING: AtomicBool = AtomicBool::new(false);
+    // Each file is asked for once a session, so one that can't download doesn't loop.
+    static TRIED: std::sync::Mutex<Option<HashSet<PathBuf>>> = std::sync::Mutex::new(None);
+    let paths: Vec<PathBuf> = {
+        let mut tried = TRIED.lock().unwrap_or_else(|e| e.into_inner());
+        let tried = tried.get_or_insert_with(HashSet::new);
+        paths.into_iter().filter(|p| tried.insert(p.clone())).collect()
+    };
+    if paths.is_empty() || RUNNING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let _ = app.emit("scan:fetching", paths.len());
+    std::thread::spawn(move || {
+        let mut since = 0usize;
+        let mut last = std::time::Instant::now();
+        let total = paths.len();
+        for (i, path) in paths.into_iter().enumerate() {
+            let _ = std::fs::read(&path);
+            since += 1;
+            if since >= 50 || last.elapsed().as_secs() >= 20 || i + 1 == total {
+                let _ = app.emit("scan:fetching", total - i - 1);
+                let _ = app.emit("fonts:changed", ());
+                since = 0;
+                last = std::time::Instant::now();
+            }
+        }
+        RUNNING.store(false, Ordering::SeqCst);
+    });
 }
