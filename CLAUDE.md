@@ -98,7 +98,7 @@ Pushing to `main` runs `.github/workflows/workflowLatest_.yml`. Windows and both
 ### Known gaps
 
 - The fork's screens are English-only; the other nine locales carry English text for those keys.
-- The icon is a first pick ("T, full stop", source `src-tauri/icons/typical-icon.svg`; regenerate with `pnpm tauri icon` plus the three PNGs in `public/`). Sethy chose it "for now".
+- The icon is a first pick ("T, full stop", source `src-tauri/icons/typical-icon.svg`; regenerate with `pnpm tauri icon` plus the three PNGs in `public/`). Sethy chose it "for now". The Mac's `icon.icns` is drawn from `typical-icon-mac.svg` instead (Apple's grid: an 824 px tile 100 px in on a 1024 canvas, with a soft shadow; full-bleed it looked too big in the Dock), so after `pnpm tauri icon` rebuild it: `rsvg-convert -w 1024 src-tauri/icons/typical-icon-mac.svg` then save as .icns with Pillow.
 - The web app uses `prompt()`/`confirm()` for naming a collection and confirming deletes.
 - Web sign-in needs a Dropbox app the user registers (App folder access; scopes `files.metadata.read`, `files.content.read`, `files.content.write`). The desktop sync folder should then be `Dropbox/Apps/<app name>`.
 - Removing a followed repo is passed on to other devices only if sync runs before the app quits.

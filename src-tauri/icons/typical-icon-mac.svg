@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- macOS icon grid: the tile is 824 px on a 1024 canvas, 100 px in from each edge, with a soft
+       shadow, so the icon sits the same size as other Mac apps. Artwork: typical-icon.svg. -->
+  <defs>
+    <filter id="s" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g transform="translate(100 100) scale(1.609375)" filter="url(#s)">
+    <rect width="512" height="512" rx="116" fill="#17161c"/>
+    <rect x="96" y="120" width="250" height="72" fill="#f4f3f8"/>
+    <rect x="183" y="120" width="76" height="280" fill="#f4f3f8"/>
+    <circle cx="378" cy="362" r="40" fill="#8b7cf6"/>
+  </g>
+</svg>

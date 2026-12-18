@@ -18,6 +18,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       "Your fonts stay on screen while the library refreshes, instead of blank cards while a folder fills up or repos arrive.",
       "The first sync on a new computer shows how many followed repos it has brought in, and their fonts appear as they come.",
       "Typical remembers what it read from each font file, so it opens much faster, and fonts Dropbox keeps online-only are fetched in the background instead of holding up the library.",
+      "On a Mac, Typical's icon is the same size as other apps' icons in the Dock and Finder.",
       "Sync waits until your library has loaded, and stops instead of going ahead if a computer's library suddenly looks empty, so it can never clear your tags, collections and favorites everywhere.",
     ],
   },
