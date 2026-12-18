@@ -1081,5 +1081,6 @@
   "whatsNew.close": "Close What's new",
   "whatsNew.new": "New",
   "whatsNew.showAll": "Show all changes",
-  "whatsNew.done": "Done"
+  "whatsNew.done": "Done",
+  "sync.statusRepos": "Bringing in followed repos: {done} of {total}. Fonts appear as they arrive."
 }

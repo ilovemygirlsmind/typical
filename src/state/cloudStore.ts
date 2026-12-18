@@ -29,6 +29,8 @@ export interface SyncDevice {
 interface CloudStore {
   info: SyncInfo | null;
   status: SyncStatus;
+  /** Followed repos being brought in by a sync (first sync on a new computer). */
+  repoProgress: { done: number; total: number } | null;
   error: string | null;
   lastSyncedAt: number | null;
   devices: SyncDevice[];
@@ -182,8 +184,10 @@ async function applyMerged(local: Curation, merged: Curation) {
     await ipc.repoSet(repo.id, spec.pin, spec.track, spec.build).catch(() => {});
     touched = true;
   }
-  for (const spec of plan.addRepos) {
-    if (byUrl.has(spec.url)) continue;
+  const toAdd = plan.addRepos.filter((spec) => !byUrl.has(spec.url));
+  let added = 0;
+  if (toAdd.length > 0) useCloudStore.setState({ repoProgress: { done: 0, total: toAdd.length } });
+  for (const spec of toAdd) {
     // Cloning can take a while and can fail offline; either way the repo stays
     // wanted and is tried again on the next start.
     try {
@@ -192,7 +196,15 @@ async function applyMerged(local: Curation, merged: Curation) {
     } catch {
       // stays listed in the shared library
     }
+    added++;
+    useCloudStore.setState({ repoProgress: { done: added, total: toAdd.length } });
+    // Show fonts as they arrive rather than all at the end.
+    if (touched && added % 10 === 0 && added < toAdd.length) {
+      useCloudStore.setState({ repos: await ipc.repoList() });
+      await refreshLibrary();
+    }
   }
+  if (toAdd.length > 0) useCloudStore.setState({ repoProgress: null });
   if (touched) {
     useCloudStore.setState({ repos: await ipc.repoList() });
     await refreshLibrary();
@@ -304,6 +316,7 @@ const RECHECK_REPOS_MS = 4 * 60 * 60 * 1000;
 export const useCloudStore = create<CloudStore>((set, get) => ({
   info: null,
   status: "off",
+  repoProgress: null,
   error: null,
   lastSyncedAt: null,
   devices: [],

@@ -173,8 +173,10 @@ function MainContent() {
   if (nav.kind === "about") return <AboutView />;
   if (nav.kind === "online") return <OnlineView />;
   if (nav.kind === "repos") return <ReposView />;
+  // Only the first scan blanks the grid; later rescans (a watched folder
+  // filling up, repos arriving) swap the library in when they finish.
   const view =
-    phase === "scanning" ? (
+    phase === "scanning" && fonts.length === 0 ? (
       <ScanSkeleton />
     ) : families.length === 0 ? (
       <EmptyLibrary

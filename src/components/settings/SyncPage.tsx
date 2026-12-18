@@ -11,6 +11,7 @@ export function SyncPage() {
   const t = useT();
   const info = useCloudStore((s) => s.info);
   const status = useCloudStore((s) => s.status);
+  const repoProgress = useCloudStore((s) => s.repoProgress);
   const error = useCloudStore((s) => s.error);
   const lastSyncedAt = useCloudStore((s) => s.lastSyncedAt);
   const devices = useCloudStore((s) => s.devices);
@@ -32,7 +33,9 @@ export function SyncPage() {
 
   const statusText =
     status === "syncing"
-      ? t("sync.statusSyncing")
+      ? repoProgress
+        ? t("sync.statusRepos", { done: repoProgress.done, total: repoProgress.total })
+        : t("sync.statusSyncing")
       : status === "error"
         ? t("sync.statusError", { error: error ?? "" })
         : status === "idle" && lastSyncedAt

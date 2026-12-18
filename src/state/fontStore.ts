@@ -655,14 +655,23 @@ export const useFontStore = create<FontStore>((set, get) => ({
     });
 
     let watchTimer: ReturnType<typeof setTimeout> | undefined;
+    let rescanAgain = false;
     await listen("fonts:changed", () => {
       clearTimeout(watchTimer);
       watchTimer = setTimeout(() => {
-        if (get().phase === "scanning") return;
+        // A scan already running may have missed this change: run once more after it.
+        if (get().phase === "scanning") {
+          rescanAgain = true;
+          return;
+        }
         const before = get().fonts.length;
         void get()
           .rescan()
           .then(() => {
+            if (rescanAgain) {
+              rescanAgain = false;
+              setTimeout(() => void get().rescan(), 1500);
+            }
             const after = get().fonts.length;
             if (after !== before) {
               toast.success(

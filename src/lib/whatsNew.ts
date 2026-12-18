@@ -12,6 +12,14 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: "2026-12-18b",
+    date: "2026-12-17",
+    items: [
+      "Your fonts stay on screen while the library refreshes, instead of blank cards while a folder fills up or repos arrive.",
+      "The first sync on a new computer shows how many followed repos it has brought in, and their fonts appear as they come.",
+    ],
+  },
+  {
     id: "2026-12-18a",
     date: "2026-12-17",
     items: [
