@@ -48,7 +48,7 @@ cd src-tauri && cargo test --lib
 cd src-tauri && cargo test --lib -- live_ --ignored --nocapture   # talks to GitHub
 ```
 
-Pushing to `main` runs `.github/workflows/workflowLatest_.yml`, which builds Windows only and publishes the release (about 5 minutes). macOS (Apple Silicon and Intel) and Linux are built only when the workflow is started by hand (Actions → Run workflow, or `gh workflow run workflowLatest_.yml`); a push-built release therefore has no Mac or Linux files. `.github/workflows/web.yml` builds the web app and deploys it to GitHub Pages.
+Pushing to `main` runs `.github/workflows/workflowLatest_.yml`. Windows and both Macs build on every push; the release is published as soon as Windows is done (about 5 minutes) and the Mac job (`release-mac`) adds the .dmg files and Mac update archives to it when they finish. Linux is built only when the workflow is started by hand (Actions → Run workflow, or `gh workflow run workflowLatest_.yml`). The app looks for updates at `releases/download/updates/{{target}}-{{arch}}.json` (a rolling "updates" release, one file per platform, replaced by each build of that platform), then at the old `releases/latest/download/latest.json`. Mac builds are ad-hoc signed, not notarized: a downloaded .dmg's app needs `xattr -cr /Applications/Typical.app` once (or right-click → Open) before macOS will open it; in-app updates don't. `.github/workflows/web.yml` builds the web app and deploys it to GitHub Pages.
 
 ## State as of 2026-12-15
 

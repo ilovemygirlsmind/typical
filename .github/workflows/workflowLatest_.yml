@@ -120,9 +120,8 @@ jobs:
 
   build-macos-intel:
     name: macOS Intel x64 (cross-compiled)
-    # Built only when the workflow is started by hand (Actions -> Run workflow). A push builds
-    # Windows alone, so the in-app update isn't held up waiting for a Mac runner.
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    # Built on every push, beside Windows. The Windows release doesn't wait for it: the Mac
+    # files join that release afterwards (release-mac), with their own update file.
     runs-on: macos-15
 
     steps:
@@ -194,9 +193,7 @@ jobs:
 
   build-macos-silicon:
     name: macOS Apple Silicon
-    # Built only when the workflow is started by hand (Actions -> Run workflow). A push builds
-    # Windows alone, so the in-app update isn't held up waiting for a Mac runner.
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    # Built on every push, beside Windows (see build-macos-intel).
     runs-on: macos-15
 
     steps:
@@ -342,9 +339,10 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build-windows, build-macos-intel, build-macos-silicon, build-linux]
-    # On a push only Windows is built (the others are skipped), so this runs as soon as it is
-    # done. latest.json lists only the platforms that were built.
+    needs: [build-windows, build-linux]
+    # Runs as soon as Windows is built (Linux is built only by hand, and then waited for). The
+    # Mac builds are added by release-mac. Each platform's update file goes to the rolling
+    # "updates" release, so a platform keeps its newest build when a release lacks it.
     if: ${{ always() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-22.04
     permissions:
@@ -386,3 +384,49 @@ jobs:
           prerelease: false
           make_latest: "true"
           files: release/*
+
+      - name: Publish this build's update files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view updates >/dev/null 2>&1 || \
+            gh release create updates --title "Update files" --latest=false \
+              --notes "Where the app looks for updates: one file per platform, replaced by each build."
+          gh release upload updates release/updates/*.json --clobber
+
+  release-mac:
+    name: Add the Mac builds
+    needs: [release, build-macos-intel, build-macos-silicon]
+    if: ${{ always() && needs.release.result == 'success' && (needs.build-macos-silicon.result == 'success' || needs.build-macos-intel.result == 'success') }}
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Work out this build's version
+        id: meta
+        run: node scripts/ci-version.mjs
+
+      - name: Download the Mac builds
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: macos-*
+
+      - name: Collect the Mac files
+        run: node scripts/make-latest-json.mjs "${{ steps.meta.outputs.version }}" "$GITHUB_REPOSITORY" "${{ steps.meta.outputs.tag }}" darwin
+
+      - name: Add them to the release and publish their update files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ steps.meta.outputs.tag }}" release/*.dmg release/*.app.tar.gz --clobber
+          gh release upload updates release/updates/*.json --clobber

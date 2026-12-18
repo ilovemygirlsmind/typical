@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: "2026-12-18a",
+    date: "2026-12-17",
+    items: [
+      "Typical is built for Mac (Apple Silicon and Intel) with every update, and a Mac copy updates itself like the Windows one.",
+    ],
+  },
+  {
     id: "2026-12-17c",
     date: "2026-12-17",
     items: [

@@ -65,6 +65,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVBNEVBQ0M5RkUzQUFDQTEKUldTaHJEcit5YXhPNnZRbW4xaXZBYmc3MmtRSEowQVdCSGFsVk9KcDdoQjFnZ0luanphanRnOTYK",
       "endpoints": [
+        "https://github.com/ilovemygirlsmind/typical/releases/download/updates/{{target}}-{{arch}}.json",
         "https://github.com/ilovemygirlsmind/typical/releases/latest/download/latest.json"
       ],
       "windows": {
