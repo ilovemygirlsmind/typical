@@ -1164,5 +1164,10 @@
   "detail.useOnCard": "Use on card",
   "detail.resetCard": "Reset card",
   "detail.axisValueAria": "{name}: click to type a value",
-  "settings.editorsPrograms": "Programs"
+  "settings.editorsPrograms": "Programs",
+  "whatsNew.title": "What's new",
+  "whatsNew.close": "Close What's new",
+  "whatsNew.new": "New",
+  "whatsNew.showAll": "Show all changes",
+  "whatsNew.done": "Done"
 }

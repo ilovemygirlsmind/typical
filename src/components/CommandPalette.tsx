@@ -29,6 +29,7 @@ import {
   Type,
   Palette,
   PanelLeft,
+  Sparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { springSnappy } from "../design/springs";
@@ -270,6 +271,12 @@ export function CommandPalette() {
         label: t("palette.shortcuts"),
         icon: <Keyboard size={14} strokeWidth={1.5} />,
         run: () => s.setHelpOpen(true),
+      },
+      {
+        id: "whatsNew",
+        label: t("whatsNew.title"),
+        icon: <Sparkles size={14} strokeWidth={1.5} />,
+        run: () => s.openWhatsNew("all"),
       },
     ].map((c) => ({ ...c, run: () => (close(), c.run()) }));
 

@@ -29,6 +29,8 @@ import { CompareOverlay } from "./components/CompareOverlay";
 import { SelectionBar } from "./components/SelectionBar";
 import { SettingsOverlay } from "./components/SettingsOverlay";
 import { ShortcutsOverlay } from "./components/ShortcutsOverlay";
+import { WhatsNew } from "./components/WhatsNew";
+import { unseenEntries } from "./lib/whatsNew";
 import { CommandPalette } from "./components/CommandPalette";
 import { BulkTagPrompt } from "./components/BulkTagPrompt";
 import { DuplicateDialog } from "./components/DuplicateDialog";
@@ -224,6 +226,18 @@ export default function App() {
       void useCloudStore.getState().init();
       // Look for a newer build once the window is up; quiet unless there is one.
       window.setTimeout(() => void checkForUpdate(false), 8000);
+      // After an update with changes, show what's new once (not on a first launch: the tour is
+      // the introduction then, and it marks everything as seen).
+      window.setTimeout(() => {
+        const st = useFontStore.getState();
+        if (!st.onboarded) {
+          if (!st.whatsNewSeen) st.closeWhatsNew();
+          return;
+        }
+        if (unseenEntries(st.whatsNewSeen).length === 0) return;
+        if (st.compare || st.settingsOpen || st.helpOpen || st.paletteOpen || st.tourStep !== null) return;
+        st.openWhatsNew("unseen");
+      }, 1500);
     });
   }, [init]);
 
@@ -558,6 +572,7 @@ export default function App() {
       <CompareOverlay />
       <SettingsOverlay />
       <ShortcutsOverlay />
+      <WhatsNew />
       <CommandPalette />
       <BulkTagPrompt />
       <Onboarding />

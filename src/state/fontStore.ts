@@ -25,6 +25,7 @@ import { folderGroups, inFolder } from "../lib/folders";
 import { makerKey } from "../lib/makers";
 import { isAdobe, osOnly, ownFaces } from "../lib/adobeFonts";
 import { cleanAxes } from "../lib/cardAxes";
+import { LATEST_WHATS_NEW } from "../lib/whatsNew";
 import { editorPath } from "../lib/studio";
 import { toast } from "../design/primitives/Toast";
 import { setQuickMotion } from "../design/springs";
@@ -147,6 +148,10 @@ interface FontStore {
   settingsOpen: boolean;
   settingsPage: SettingsPage;
   helpOpen: boolean;
+  /** The What's new window: "unseen" after an update, "all" when opened by hand. */
+  whatsNew: "unseen" | "all" | null;
+  /** The newest What's new entry already shown (null: never shown). */
+  whatsNewSeen: string | null;
   paletteOpen: boolean;
   settings: AppSettings;
   affinityConnection: AffinityConnection | null;
@@ -280,6 +285,9 @@ interface FontStore {
   togglePick: (family: string) => void;
   setSettingsOpen: (open: boolean, page?: SettingsPage) => void;
   setHelpOpen: (open: boolean) => void;
+  openWhatsNew: (which: "unseen" | "all") => void;
+  /** Closes What's new and marks every entry as seen. */
+  closeWhatsNew: () => void;
   setPaletteOpen: (open: boolean) => void;
   updateSettings: (settings: AppSettings) => Promise<void>;
   refreshAffinityConnection: () => Promise<void>;
@@ -403,6 +411,7 @@ function persistPrefs(get: () => FontStore) {
       glyphSize: s.glyphSize,
       previewUppercase: s.previewUppercase,
       evenSpacing: s.evenSpacing,
+      whatsNewSeen: s.whatsNewSeen,
       previewWeight: s.previewWeight,
       tagColors: s.tagColors,
       cardAxes: s.cardAxes,
@@ -459,6 +468,8 @@ export const useFontStore = create<FontStore>((set, get) => ({
   settingsOpen: false,
   settingsPage: "general",
   helpOpen: false,
+  whatsNew: null,
+  whatsNewSeen: null,
   paletteOpen: false,
   settings: { extraDirs: [], watchEnabled: false, autoActivateImports: false, libraryDir: null, libraryDirEnabled: false, affinityEnabled: false, affinityDeactivateOnQuit: true, onlineFontsEnabled: false, keepStaticStyles: false, adobeFontsEnabled: false },
   affinityConnection: null,
@@ -555,6 +566,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
             : GLYPH_SIZE_DEFAULT,
         previewUppercase: prefs.previewUppercase === true,
         evenSpacing: prefs.evenSpacing === true,
+        whatsNewSeen: typeof prefs.whatsNewSeen === "string" ? prefs.whatsNewSeen : null,
         previewWeight:
           typeof prefs.previewWeight === "number" && prefs.previewWeight !== 400 ? prefs.previewWeight : null,
         tagColors:
@@ -1506,6 +1518,11 @@ export const useFontStore = create<FontStore>((set, get) => ({
   setSettingsOpen: (settingsOpen, page) =>
     set(page ? { settingsOpen, settingsPage: page } : { settingsOpen }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
+  openWhatsNew: (whatsNew) => set({ whatsNew }),
+  closeWhatsNew: () => {
+    set({ whatsNew: null, whatsNewSeen: LATEST_WHATS_NEW || get().whatsNewSeen });
+    persistPrefs(get);
+  },
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
 
   loadEditors: async () => {

@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { motion } from "motion/react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight, Globe, HardDrive, PencilRuler, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Globe, HardDrive, PencilRuler, RefreshCw, Sparkles } from "lucide-react";
 import { checkForUpdate } from "../lib/updater";
+import { useFontStore } from "../state/fontStore";
 import { useEffect, useState } from "react";
 import { spring, springSoft, staggerDelay } from "../design/springs";
 import { toast } from "../design/primitives/Toast";
@@ -104,10 +105,16 @@ export function AboutView() {
           {t("about.portable")}
         </button>
       )}
-      <button className="about-portable" onClick={() => void checkForUpdate(true)}>
-        <RefreshCw size={12} strokeWidth={1.75} />
-        {t("update.check")}
-      </button>
+      <div className="about-actions">
+        <button className="about-portable" onClick={() => void checkForUpdate(true)}>
+          <RefreshCw size={12} strokeWidth={1.75} />
+          {t("update.check")}
+        </button>
+        <button className="about-portable" onClick={() => useFontStore.getState().openWhatsNew("all")}>
+          <Sparkles size={12} strokeWidth={1.75} />
+          {t("whatsNew.title")}
+        </button>
+      </div>
       <p className="about-desc">{t("about.desc")}</p>
 
       <div className="about-stack" aria-label={t("about.stackAria")}>

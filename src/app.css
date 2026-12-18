@@ -6752,3 +6752,54 @@ textarea.inline-sample {
 .card-axes-mark svg {
   display: block;
 }
+
+/* What's new: the shortcuts panel's frame, a little wider, with a row of joined buttons. */
+.whatsnew-panel {
+  width: min(460px, 100%);
+}
+.whatsnew-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.whatsnew-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.whatsnew-list .whatsnew-item:nth-child(odd) {
+  background: rgba(var(--ink-rgb), 0.03);
+}
+.whatsnew-new {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: var(--fs-10);
+  font-weight: 600;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.whatsnew-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+/* Check for updates and What's new share a side, like other neighbouring buttons. */
+.about-actions {
+  display: flex;
+  justify-content: center;
+}
+.about-actions .about-portable:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.about-actions .about-portable:not(:first-child) {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
