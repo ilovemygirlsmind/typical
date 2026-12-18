@@ -258,6 +258,10 @@ export interface SyncOutput {
   pushed: number;
   /** Changes that arrived from other devices. */
   pulled: number;
+  /** Things this device removed from the shared library in this step. */
+  removed: number;
+  /** Live entries (other than repos) the shared library held before this step. */
+  liveBefore: number;
   /** The Adobe Fonts families each other device says it has. */
   adobeLists: AdobeDeviceList[];
 }
@@ -269,6 +273,9 @@ export function syncStep(input: SyncInput): SyncOutput {
 
   const local = flatten(input.local);
   let pushed = 0;
+  let removed = 0;
+  let liveBefore = 0;
+  for (const [k, e] of Object.entries(merged)) if (e.v !== null && !k.startsWith("r" + SEP)) liveBefore++;
 
   if (input.base === null) {
     // Joining: bring along what the shared library doesn't know yet, and let
@@ -293,6 +300,7 @@ export function syncStep(input: SyncInput): SyncOutput {
       if (!(k in local) && merged[k] && merged[k].v !== null) {
         merged[k] = { v: null, t: clock.next(input.now) };
         pushed++;
+        if (!k.startsWith("r" + SEP)) removed++;
       }
     }
   }
@@ -332,6 +340,8 @@ export function syncStep(input: SyncInput): SyncOutput {
     write,
     pushed,
     pulled,
+    removed,
+    liveBefore,
     adobeLists,
   };
 }
@@ -353,4 +363,13 @@ export function sameCuration(a: Curation, b: Curation): boolean {
   const ka = Object.keys(fa);
   if (ka.length !== Object.keys(fb).length) return false;
   return ka.every((k) => fa[k] === fb[k]);
+}
+
+/**
+ * A step that would remove most of the shared library is far more likely to be
+ * a computer whose library hadn't loaded (or was lost) than someone deleting
+ * everything on purpose. Such a step is held back.
+ */
+export function looksLikeWipe(out: Pick<SyncOutput, "removed" | "liveBefore">): boolean {
+  return out.removed >= 10 && out.removed * 2 > out.liveBefore;
 }

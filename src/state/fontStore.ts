@@ -112,6 +112,8 @@ export interface Family {
 
 interface FontStore {
   phase: "scanning" | "ready" | "error";
+  /** True once the library (tags, collections, favorites…) has been read from disk. Sync waits for it. */
+  loaded: boolean;
   scanProgress: ScanProgress;
   fonts: FontFace[];
   tags: Record<string, string[]>;
@@ -439,6 +441,7 @@ function persistPrefs(get: () => FontStore) {
 
 export const useFontStore = create<FontStore>((set, get) => ({
   phase: "scanning",
+  loaded: false,
   scanProgress: { done: 0, total: 0 },
   fonts: [],
   tags: {},
@@ -733,7 +736,7 @@ export const useFontStore = create<FontStore>((set, get) => ({
         ipc.getCovers(),
         ipc.listTrash(),
       ]);
-      set({ fonts, tags, collections, favorites, notes, makers, covers, trash, phase: "ready" });
+      set({ fonts, tags, collections, favorites, notes, makers, covers, trash, phase: "ready", loaded: true });
       const names = new Set(fonts.map((f) => f.family));
       const keptImported = get().lastImported.filter((n) => names.has(n));
       if (get().charFilter) set({ charMatches: null, charSearching: false });

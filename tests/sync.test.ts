@@ -4,6 +4,7 @@ import {
   emptyCuration,
   flatten,
   inflate,
+  looksLikeWipe,
   syncStep,
   type Curation,
   type DeviceDoc,
@@ -48,6 +49,41 @@ test("tags, collections, favorites and notes travel between two computers", () =
   assert.deepEqual(pc.local.collections, { Signage: ["Lato", "Inter"], Empty: [] });
   assert.deepEqual(pc.local.favorites, ["Inter"]);
   assert.deepEqual(pc.local.notes, { Lato: "OFL" });
+});
+
+test("a computer whose library comes up empty is held back instead of wiping everyone", () => {
+  // What happened on the first Mac run: it joined, then relaunched and synced
+  // before its library had loaded, so everything looked deleted.
+  const folder = new Map<string, DeviceDoc>();
+  const pc = new Device("pc");
+  const mac = new Device("mac");
+  pc.local.collections = { "Use & Modify": Array.from({ length: 30 }, (_, i) => `Font ${i}`) };
+  pc.local.favorites = ["Font 1", "Font 2", "Font 3"];
+  pc.sync(folder, 1000);
+  mac.sync(folder, 2000);
+  assert.equal(mac.local.favorites.length, 3);
+  const out = syncStep({
+    device: "mac",
+    name: "mac",
+    local: emptyCuration(),
+    base: mac.base,
+    docs: [...folder.values()].map((d) => structuredClone(d)),
+    now: 3000,
+  });
+  assert.ok(looksLikeWipe(out));
+  // An ordinary removal is not held back.
+  const fewer = structuredClone(mac.local);
+  fewer.favorites = ["Font 1"];
+  const small = syncStep({
+    device: "mac",
+    name: "mac",
+    local: fewer,
+    base: mac.base,
+    docs: [...folder.values()].map((d) => structuredClone(d)),
+    now: 4000,
+  });
+  assert.equal(small.removed, 2);
+  assert.ok(!looksLikeWipe(small));
 });
 
 test("removing a tag on one computer removes it on the other", () => {

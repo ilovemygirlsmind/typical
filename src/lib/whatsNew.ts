@@ -17,6 +17,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
     items: [
       "Your fonts stay on screen while the library refreshes, instead of blank cards while a folder fills up or repos arrive.",
       "The first sync on a new computer shows how many followed repos it has brought in, and their fonts appear as they come.",
+      "Sync waits until your library has loaded, and stops instead of going ahead if a computer's library suddenly looks empty, so it can never clear your tags, collections and favorites everywhere.",
     ],
   },
   {

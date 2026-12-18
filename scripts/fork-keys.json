@@ -264,5 +264,6 @@
   "whatsNew.new": "New",
   "whatsNew.showAll": "Show all changes",
   "whatsNew.done": "Done",
-  "sync.statusRepos": "Bringing in followed repos: {done} of {total}. Fonts appear as they arrive."
+  "sync.statusRepos": "Bringing in followed repos: {done} of {total}. Fonts appear as they arrive.",
+  "sync.heldWipe": "this computer's library looked empty, so sync stopped rather than remove {count} tags, collections and favorites from every computer. Nothing was changed."
 }

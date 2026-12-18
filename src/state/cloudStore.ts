@@ -5,6 +5,7 @@ import {
   parseDoc,
   sameCuration,
   syncStep,
+  looksLikeWipe,
   type Curation,
   type Flat,
   type RepoSpec,
@@ -211,11 +212,27 @@ async function applyMerged(local: Curation, merged: Curation) {
   }
 }
 
+let waitingForLibrary = false;
+
 async function runSync(): Promise<void> {
   const cloud = useCloudStore.getState();
   if (!cloud.info?.enabled) return;
   if (running) {
     again = true;
+    return;
+  }
+  // Until the library has been read, this computer's tags, collections and
+  // favorites look empty, and syncing then would remove them everywhere.
+  if (!useFontStore.getState().loaded) {
+    if (!waitingForLibrary) {
+      waitingForLibrary = true;
+      const unsub = useFontStore.subscribe((s) => {
+        if (!s.loaded) return;
+        unsub();
+        waitingForLibrary = false;
+        void runSync();
+      });
+    }
     return;
   }
   running = true;
@@ -240,6 +257,11 @@ async function runSync(): Promise<void> {
       now: Date.now(),
       ...(adobe === undefined ? {} : { adobe }),
     });
+    if (looksLikeWipe(out)) {
+      // Leave both this computer and the shared library as they are.
+      useCloudStore.setState({ status: "error", error: t("sync.heldWipe", { count: out.removed }) });
+      return;
+    }
     if (!sameCuration(out.curation, local)) await applyMerged(local, out.curation);
     lastStamp = await ipc.syncCommit(out.write ? JSON.stringify(out.doc) : null, JSON.stringify(out.base));
     for (const url of [...removedUrls]) if (!(url in out.curation.repos)) removedUrls.delete(url);
